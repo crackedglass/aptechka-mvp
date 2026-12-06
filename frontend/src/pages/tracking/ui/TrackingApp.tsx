@@ -26,6 +26,12 @@ import {
 import { fields, ReadProblem, roles, type Run } from "./tracking-form";
 import TrackingPatient from "./TrackingPatient";
 import { useTrackingRead } from "../model/tracking-read";
+import {
+  canOpenRoleView,
+  rememberScreenRole,
+  restoreScreenLayout,
+  type ScreenLayout,
+} from "../model/screen-role";
 import "./tracking.css";
 
 export type View =
@@ -85,7 +91,7 @@ export default function TrackingApp() {
   const eventId = view === "event" ? params.get("id") : null;
   const [creating, setCreating] = useState(false);
   const [choosingRole, setChoosingRole] = useState(false);
-  const [layout, setLayout] = useState<{ id: string; role: Role } | null>(null);
+  const [layout, setLayout] = useState<ScreenLayout | null>();
   const [selected, setSelected] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -99,8 +105,22 @@ export default function TrackingApp() {
     request,
     account ? "/tracking/patients" : null,
   );
-  const profiles = patients.data;
-  const routeProfile = profiles?.find((item) => item.id === patient);
+  const serverProfiles = patients.data;
+  const linkedProfile = serverProfiles?.find((item) => item.id === patient);
+  const resolvingLayout =
+    layout === undefined ||
+    (view === "event" &&
+      linkedProfile?.role === "MANAGER" &&
+      linkedProfile.id !== layout?.id);
+  useEffect(() => {
+    if (resolvingLayout && account && serverProfiles) {
+      setLayout(
+        restoreScreenLayout(view, serverProfiles, patient, layout?.role),
+      );
+    }
+  }, [account, layout, patient, resolvingLayout, serverProfiles, view]);
+  const profiles = resolvingLayout ? undefined : serverProfiles;
+  const routeProfile = profiles && linkedProfile;
   const profile =
     view === "event"
       ? routeProfile
@@ -114,12 +134,7 @@ export default function TrackingApp() {
   const preview = Boolean(profile && displayRole !== profile.role);
   const demoCaregiver =
     preview && displayRole === "CAREGIVER" && account?.email === "guest@local";
-  const activeView =
-    (["inbox", "courses", "history", "devices", "camera"].includes(view) &&
-      displayRole !== "MANAGER") ||
-    (["stock", "chat"].includes(view) && displayRole === "PATIENT")
-      ? "home"
-      : view;
+  const activeView = canOpenRoleView(view, displayRole) ? view : "home";
 
   const updateView = useCallback(() => {
     setHash(window.location.hash);
@@ -223,6 +238,11 @@ export default function TrackingApp() {
     activeView !== "home" &&
     (!showNavbar || !tabs.some(({ id }) => id === activeView));
 
+  function chooseScreen(id: string, role: Role) {
+    setLayout({ id, role });
+    rememberScreenRole(role);
+  }
+
   if (account && profiles?.length === 0 && !creating && view !== "event") {
     return (
       <RolePicker
@@ -242,7 +262,7 @@ export default function TrackingApp() {
         name={profile.name}
         manager={account.displayName}
         select={(role) => {
-          setLayout({ id: profile.id, role });
+          chooseScreen(profile.id, role);
           if (choosingRole) navigate("home");
           setChoosingRole(false);
         }}
@@ -384,7 +404,7 @@ export default function TrackingApp() {
                           "POST",
                           { name: get("name"), zone: get("zone") },
                         );
-                        setLayout({ id: created.id, role: "MANAGER" });
+                        chooseScreen(created.id, created.role);
                         setSelected(created.id);
                         await refreshProfiles();
                       });

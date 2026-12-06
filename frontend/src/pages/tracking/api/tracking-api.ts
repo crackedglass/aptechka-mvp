@@ -136,6 +136,8 @@ export function trackingClient() {
         throw new Error(
           "Ответ сервера не получен. Проверьте, сохранилось ли изменение.",
         );
+      if (navigator.onLine === false)
+        throw new Error("Нет подключения к интернету");
       throw new Error(
         controller.signal.aborted
           ? "Сервер не ответил вовремя."
