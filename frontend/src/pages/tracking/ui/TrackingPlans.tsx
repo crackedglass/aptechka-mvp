@@ -1,4 +1,13 @@
-import { BackButton, Button, Icon, Modal } from "../../../shared/ui";
+import {
+  BackButton,
+  Button,
+  Empty,
+  Field,
+  FormField,
+  Icon,
+  IconButton,
+  Modal,
+} from "../../../shared/ui";
 import { fmt } from "../../../shared/lib/calendar-date";
 import { MedicationPlanIntake } from "./MedicationPlanIntake";
 import {
@@ -166,7 +175,7 @@ export default function TrackingPlans({
 
   const confirmation = preview && (
     <section
-      className="tracking-preview"
+      className="card tracking-preview"
       ref={confirmationRef}
       tabIndex={-1}
       aria-labelledby="plan-confirmation"
@@ -208,17 +217,15 @@ export default function TrackingPlans({
       {!editing && (
         <>
           <div className="page-actions">
-            <button
-              className="icon-btn"
-              type="button"
-              aria-label="Добавить событие"
+            <Button
+              kind="soft"
               onClick={() => {
                 setPreview(undefined);
                 setAdding("choose");
               }}
             >
-              <Icon name="plus" />
-            </button>
+              <Icon name="plus" /> Добавить событие
+            </Button>
           </div>
           {(["MEDICATION", "PROCEDURE"] as const).map((type) => {
             const rows = plans.filter((plan) => plan.instruction.kind === type);
@@ -229,7 +236,7 @@ export default function TrackingPlans({
                   {type === "MEDICATION" ? "Приёмы лекарств" : "Процедуры"}
                 </h2>
                 <div className="stack space regular-event-list">
-                  {!rows.length && <p>Пока нет назначений.</p>}
+                  {!rows.length && <Empty title="Пока нет назначений." />}
                   {rows.map((plan) => (
                     <article
                       className="card regular-event-card"
@@ -247,9 +254,9 @@ export default function TrackingPlans({
                             " — " + fmt(plan.instruction.end)}
                         </span>
                       </button>
-                      <button
-                        className="icon-btn regular-event-delete"
-                        type="button"
+                      <IconButton
+                        icon="trash"
+                        className="regular-event-delete"
                         aria-label={`Удалить ${plan.instruction.title}`}
                         aria-expanded={preview?.planId === plan.plan}
                         onClick={() => {
@@ -266,9 +273,7 @@ export default function TrackingPlans({
                             );
                           }
                         }}
-                      >
-                        <Icon name="trash" />
-                      </button>
+                      />
                       {preview?.planId === plan.plan && confirmation}
                     </article>
                   ))}
@@ -281,23 +286,27 @@ export default function TrackingPlans({
       {adding && (
         <Modal title="Добавить событие" bottomSheet onClose={closeAdd}>
           {adding === "choose" ? (
-            <div className="stack">
+            <div className="event-options stack">
               <button
                 type="button"
-                className="btn btn-primary"
+                className="event-option"
                 onClick={() => {
                   setAdding(null);
                   edit("new");
                 }}
               >
-                Вручную
+                <Icon name="edit" />
+                <span>Вручную</span>
+                <Icon name="arrow" />
               </button>
               <button
                 type="button"
-                className="btn btn-secondary"
+                className="event-option"
                 onClick={() => setAdding("catalog")}
               >
-                Лекарства из каталога
+                <Icon name="search" />
+                <span>Лекарства из каталога</span>
+                <Icon name="arrow" />
               </button>
             </div>
           ) : (
@@ -308,7 +317,7 @@ export default function TrackingPlans({
       {editing && (
         <form
           key={editing === "new" ? editing : editing.plan}
-          className="tracking-form"
+          className="card stack event-editor"
           onChange={() => setPreview(undefined)}
           onSubmit={(event) =>
             submit(
@@ -328,8 +337,7 @@ export default function TrackingPlans({
           <h2>
             {editing === "new" ? "Добавить событие" : "Редактирование события"}
           </h2>
-          <label>
-            Вид
+          <FormField label="Вид">
             <select
               value={kind}
               onChange={(event) =>
@@ -339,59 +347,46 @@ export default function TrackingPlans({
               <option value="MEDICATION">Лекарство</option>
               <option value="PROCEDURE">Процедура</option>
             </select>
-          </label>
-          <label>
-            Название
-            <input
-              name="title"
-              defaultValue={original?.title}
-              required
-              maxLength={200}
-            />
-          </label>
+          </FormField>
+          <Field
+            label="Название"
+            name="title"
+            defaultValue={original?.title}
+            maxLength={200}
+          />
           {kind === "MEDICATION" ? (
-            <>
-              <label>
-                Полная доза
-                <input
-                  name="dose"
-                  type="number"
-                  step="any"
-                  defaultValue={original?.dose ?? undefined}
-                  required
-                />
-              </label>
-              <label>
-                Единица измерения
-                <input
-                  name="unit"
-                  defaultValue={original?.unit ?? undefined}
-                  required
-                  maxLength={60}
-                />
-              </label>
-            </>
+            <div className="field-grid">
+              <Field
+                label="Полная доза"
+                name="dose"
+                type="number"
+                step="any"
+                defaultValue={original?.dose ?? undefined}
+              />
+              <Field
+                label="Единица измерения"
+                name="unit"
+                defaultValue={original?.unit ?? undefined}
+                maxLength={60}
+              />
+            </div>
           ) : (
-            <label>
-              Инструкция
+            <FormField label="Инструкция">
               <textarea
                 name="instructions"
                 defaultValue={original?.instructions ?? undefined}
                 required
                 maxLength={4000}
               />
-            </label>
+            </FormField>
           )}
-          <label>
-            Начало
-            <input
-              name="start"
-              type="date"
-              defaultValue={original?.start ?? today}
-              required
-            />
-          </label>
-          <label>
+          <Field
+            label="Начало"
+            name="start"
+            type="date"
+            defaultValue={original?.start ?? today}
+          />
+          <label className="check-row">
             <input
               type="checkbox"
               checked={repeating}
@@ -401,7 +396,11 @@ export default function TrackingPlans({
           </label>
           {repeating && (
             <>
-              <div className="tracking-actions">
+              <div
+                className="weekday-picker"
+                role="group"
+                aria-label="Дни недели"
+              >
                 {week.map(([day, label]) => (
                   <label key={day}>
                     <input
@@ -413,47 +412,44 @@ export default function TrackingPlans({
                   </label>
                 ))}
               </div>
-              <label>
-                Конец
-                <input
-                  name="end"
-                  type="date"
-                  defaultValue={original?.end ?? undefined}
-                />
-              </label>
+              <Field
+                label="Конец"
+                name="end"
+                type="date"
+                defaultValue={original?.end ?? undefined}
+                required={false}
+              />
             </>
           )}
-          <label>
-            Время подопечного{repeating && " (ЧЧ:ММ через запятую)"}
-            <input
-              name="times"
-              type={repeating ? "text" : "time"}
-              defaultValue={
-                original?.times.map((time) => time.slice(0, 5)).join(", ") ??
-                "09:00"
-              }
-              required
-            />
-          </label>
+          <Field
+            label={
+              repeating
+                ? "Время подопечного (ЧЧ:ММ через запятую)"
+                : "Время подопечного"
+            }
+            name="times"
+            type={repeating ? "text" : "time"}
+            defaultValue={
+              original?.times.map((time) => time.slice(0, 5)).join(", ") ??
+              "09:00"
+            }
+          />
           {editing !== "new" && (
-            <label>
-              Применить с (часовой пояс устройства)
-              <input
-                name="effective"
-                type="datetime-local"
-                defaultValue={localInput()}
-                required
-              />
-            </label>
+            <Field
+              label="Применить с (часовой пояс устройства)"
+              name="effective"
+              type="datetime-local"
+              defaultValue={localInput()}
+            />
           )}
           <div className="tracking-actions">
-            <button>
+            <Button type="submit">
               {editing === "new" ? "Создать" : "Предварительный просмотр"}
-            </button>
+            </Button>
             {editing !== "new" && (
-              <button value="stop" formNoValidate>
+              <Button type="submit" kind="white" value="stop" formNoValidate>
                 Просмотр остановки плана
-              </button>
+              </Button>
             )}
           </div>
         </form>

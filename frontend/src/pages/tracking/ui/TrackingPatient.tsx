@@ -3,10 +3,19 @@ import { TaskChecklist, PatientSchedule } from "./RoleOverview";
 import { TrackingReport } from "./TrackingReport";
 import { useCallback, useState, type FormEvent } from "react";
 import { patientMonitoringEnabled } from "../../../shared/config/patient-monitoring";
-import { Heading, Icon, Modal } from "../../../shared/ui";
+import {
+  Button,
+  Empty,
+  Field,
+  FormField,
+  SectionCard,
+  Heading,
+  Icon,
+  Modal,
+  ProgressCard,
+} from "../../../shared/ui";
 import { addDays, dateObj, fmt } from "../../../shared/lib/calendar-date";
-import { ProgressCard } from "../../../shared/ui";
-import { fields, Panel, ReadProblem, type Run } from "./tracking-form";
+import { fields, ReadProblem, type Run } from "./tracking-form";
 import TrackingPlans from "./TrackingPlans";
 import type { View } from "./TrackingApp";
 import {
@@ -25,6 +34,7 @@ import {
   type Revision,
 } from "../api/tracking-api";
 import { useTrackingRead } from "../model/tracking-read";
+import "./care-screens.css";
 
 const statuses = {
   PENDING: "Ожидается",
@@ -102,10 +112,9 @@ export default function TrackingPatient({
       ? `${root}/claims`
       : null,
   );
-  const invitations = useTrackingRead<import("../api/tracking-api").Invitation[]>(
-    request,
-    manager && view === "profile" ? `${root}/invitations` : null,
-  );
+  const invitations = useTrackingRead<
+    import("../api/tracking-api").Invitation[]
+  >(request, manager && view === "profile" ? `${root}/invitations` : null);
   const refresh = async () => {
     await Promise.all([
       day.refresh(),
@@ -125,9 +134,10 @@ export default function TrackingPatient({
   const scheduled = day.data?.occurrences.filter(
     (item) => item.status !== "CANCELLED",
   );
-  const openedEvent = view === "event"
-    ? day.data?.occurrences.find((item) => item.id === eventId)
-    : undefined;
+  const openedEvent =
+    view === "event"
+      ? day.data?.occurrences.find((item) => item.id === eventId)
+      : undefined;
 
   return (
     <>
@@ -182,35 +192,27 @@ export default function TrackingPatient({
             />
           )}
           {profile.role === "PATIENT" && (
-            <button
-              className="btn btn-primary"
-              onClick={() => navigate("today")}
-            >
+            <Button onClick={() => navigate("today")}>
+              <Icon name="calendar" />
               Посмотреть план на сегодня
-            </button>
+            </Button>
           )}
           {profile.role !== "CAREGIVER" && (
-            <button
-              className="btn btn-secondary"
-              onClick={() => navigate("doctor")}
-            >
+            <Button kind="soft" onClick={() => navigate("doctor")}>
+              <Icon name="file" />
               Показать врачу
-            </button>
+            </Button>
           )}
           {manager && (
             <div className="tracking-actions">
-              <button
-                className="btn btn-secondary"
-                onClick={() => navigate("courses")}
-              >
+              <Button kind="soft" onClick={() => navigate("courses")}>
+                <Icon name="clipboard" />
                 Курсы лечения
-              </button>
-              <button
-                className="btn btn-secondary"
-                onClick={() => navigate("history")}
-              >
+              </Button>
+              <Button kind="soft" onClick={() => navigate("history")}>
+                <Icon name="clock" />
                 Журнал
-              </button>
+              </Button>
             </div>
           )}
         </>
@@ -252,46 +254,49 @@ export default function TrackingPatient({
         <>
           <Heading title="Курсы лечения" subtitle={profile.name} />
           <ReadStatus read={plans} label="Загружаем курсы…" />
-          {plans.data?.length === 0 && <Panel title="Курсов пока нет" />}
-          {plans.data?.map((plan) => (
-            <Panel key={plan.plan} title={plan.instruction.title}>
-              <p>
-                {fmt(plan.instruction.start)}
-                {plan.instruction.end && " — " + fmt(plan.instruction.end)}
-              </p>
-            </Panel>
-          ))}
-          <button
-            className="btn btn-secondary"
+          {plans.data?.length === 0 && <Empty title="Курсов пока нет" />}
+          {plans.data && plans.data.length > 0 && (
+            <div className="card">
+              {plans.data.map((plan) => (
+                <section key={plan.plan} className="course-card">
+                  <h2>{plan.instruction.title}</h2>
+                  <p>
+                    {fmt(plan.instruction.start)}
+                    {plan.instruction.end && " — " + fmt(plan.instruction.end)}
+                  </p>
+                </section>
+              ))}
+            </div>
+          )}
+          <Button
+            kind="soft"
             onClick={() => {
               setSection("regular");
               navigate("plan");
             }}
           >
             Открыть регулярные события
-          </button>
+          </Button>
         </>
       )}
       {view === "devices" && (
         <>
           <Heading title="Мониторинг" subtitle={profile.name} />
-          <Panel title="Подключённые устройства">
+          <SectionCard title="Подключённые устройства">
             <p>Для этого профиля нет подключённых устройств.</p>
-          </Panel>
-          <button
-            className="btn btn-secondary"
-            onClick={() => navigate("camera")}
-          >
+          </SectionCard>
+          <Button kind="soft" onClick={() => navigate("camera")}>
+            <Icon name="camera" />
             Камера
-          </button>
+          </Button>
         </>
       )}
       {view === "camera" && (
         <>
           <Heading title="Камера" subtitle={profile.name} />
-          <Panel title="Камера не подключена">
+          <SectionCard title="Камера не подключена">
             <p>Видеозапись недоступна.</p>
-          </Panel>
+          </SectionCard>
         </>
       )}
       {view === "event" && (
@@ -304,10 +309,12 @@ export default function TrackingPatient({
               standalone
               {...{ preview, account, profile, request, root, run, refresh }}
             />
-          ) : day.data && (
-            <Panel title="Событие недоступно">
-              <p>В календаре на {fmt(routeDate)} этого события больше нет.</p>
-            </Panel>
+          ) : (
+            day.data && (
+              <SectionCard title="Событие недоступно">
+                <p>В календаре на {fmt(routeDate)} этого события больше нет.</p>
+              </SectionCard>
+            )
           )}
         </>
       )}
@@ -345,39 +352,35 @@ export default function TrackingPatient({
               selectDate={onSelectCalendarDate}
             />
           )}
-          {calendar && day.data && (
-            day.data.occurrences.length ? (
+          {calendar &&
+            day.data &&
+            (day.data.occurrences.length ? (
               <div className="tracking-list">
                 {day.data.occurrences.map((item) => (
-                  <article className="tracking-task" key={item.id}>
+                  <article className="card tracking-task" key={item.id}>
                     <OccurrenceHeading item={item} />
                     <div className="tracking-event-footer">
                       <OccurrenceStatus status={item.status} />
-                      <button
-                        type="button"
+                      <Button
+                        kind="white"
                         aria-label={`Открыть ${item.instruction.title}, ${item.slot.time.slice(0, 5)}`}
                         onClick={() => onOpenEvent(item.id, item.slot.day)}
                       >
                         Открыть <Icon name="arrow" />
-                      </button>
+                      </Button>
                     </div>
                   </article>
                 ))}
               </div>
             ) : (
-              <Panel title="На этот день ничего не запланировано">
+              <SectionCard title="На этот день ничего не запланировано">
                 {manager && (
-                  <button
-                    type="button"
-                    className="btn btn-secondary"
-                    onClick={() => setSection("regular")}
-                  >
+                  <Button kind="soft" onClick={() => setSection("regular")}>
                     Перейти к регулярным событиям
-                  </button>
+                  </Button>
                 )}
-              </Panel>
-            )
-          )}
+              </SectionCard>
+            ))}
           {regular && (
             <>
               <ReadStatus read={plans} label="Загружаем регулярные события…" />
@@ -399,103 +402,107 @@ export default function TrackingPatient({
         </>
       )}
       {view === "profile" && (
-        <Panel title="Профиль пользователя">
-          <div className="tracking-task-head">
-            <span className="avatar">
+        <div
+          className={
+            profile.role === "CAREGIVER"
+              ? "user-profile user-profile-caregiver"
+              : "user-profile"
+          }
+        >
+          <Heading title="Профиль пользователя" />
+          <section className="profile-card profile-identity">
+            <span className="profile-portrait" aria-hidden="true">
               {(preview && profile.role === "PATIENT"
                 ? profile.name
                 : account.displayName
               ).slice(0, 1)}
             </span>
-            <div>
-              <h3>
-                {preview
-                  ? profile.role === "PATIENT"
-                    ? profile.name
-                    : "Просмотр экрана сиделки"
-                  : account.displayName}
-              </h3>
-              <p>
-                {manager
-                  ? "Менеджер лечения"
-                  : profile.role === "PATIENT"
-                    ? "Пациент"
-                    : "Сиделка"}
-              </p>
-            </div>
-          </div>
-          <h3>Профиль подопечного</h3>
-          {manager ? (
-            <form
-              className="tracking-form"
-              onSubmit={(event) => {
-                const get = fields(event);
-                void run(async () => {
-                  await request(root, "PUT", {
-                    name: get("name"),
-                    zone: get("zone"),
-                  });
-                  await refreshProfiles();
-                  await refresh();
-                });
-              }}
-            >
-              <label>
-                Имя подопечного
-                <input
-                  name="name"
-                  defaultValue={profile.name}
-                  required
-                  maxLength={100}
-                />
-              </label>
-              <label>
-                Часовой пояс IANA
-                <input name="zone" defaultValue={profile.zone} required />
-              </label>
-              <button>Сохранить профиль</button>
-            </form>
-          ) : (
-            <p>
-              {profile.name} · {profile.zone}
-            </p>
-          )}
-          {manager && profile.caregiver && (
-            <>
-              <ReadStatus read={claims} label="Загружаем задачи помощника…" />
-              {claims.data
-                ?.filter((claim) => claim.handler?.actor === profile.caregiver)
-                .map((claim) => (
-                  <button
-                    className="btn btn-secondary"
-                    type="button"
-                    key={claim.id}
-                    onClick={() => goTo(claim.slot)}
-                  >
-                    В работе · {claim.instruction.title} · {claim.slot.day}{" "}
-                    {claim.slot.time}
-                  </button>
-                ))}
-              <button
-                className="btn btn-secondary"
-                type="button"
-                onClick={() =>
+            <h2>
+              {preview
+                ? profile.role === "PATIENT"
+                  ? profile.name
+                  : "Просмотр экрана сиделки"
+                : account.displayName}
+            </h2>
+            <span className="profile-role">
+              {manager
+                ? "Менеджер лечения"
+                : profile.role === "PATIENT"
+                  ? "Пациент"
+                  : "Сиделка"}
+            </span>
+          </section>
+          <SectionCard title="Профиль подопечного">
+            {manager ? (
+              <form
+                className="tracking-form"
+                onSubmit={(event) => {
+                  const get = fields(event);
                   void run(async () => {
-                    await request(`${root}/caregiver`, "DELETE");
+                    await request(root, "PUT", {
+                      name: get("name"),
+                      zone: get("zone"),
+                    });
                     await refreshProfiles();
                     await refresh();
-                  })
-                }
+                  });
+                }}
               >
-                Отозвать доступ помощника
-              </button>
-            </>
-          )}
+                <Field
+                  label="Имя подопечного"
+                  name="name"
+                  defaultValue={profile.name}
+                  maxLength={100}
+                />
+                <Field
+                  label="Часовой пояс IANA"
+                  name="zone"
+                  defaultValue={profile.zone}
+                />
+                <Button type="submit">Сохранить профиль</Button>
+              </form>
+            ) : (
+              <p>
+                {profile.name} · {profile.zone}
+              </p>
+            )}
+            {manager && profile.caregiver && (
+              <>
+                <ReadStatus read={claims} label="Загружаем задачи помощника…" />
+                {claims.data
+                  ?.filter(
+                    (claim) => claim.handler?.actor === profile.caregiver,
+                  )
+                  .map((claim) => (
+                    <Button
+                      kind="soft"
+                      key={claim.id}
+                      onClick={() => goTo(claim.slot)}
+                    >
+                      В работе · {claim.instruction.title} · {claim.slot.day}{" "}
+                      {claim.slot.time}
+                    </Button>
+                  ))}
+                <Button
+                  kind="danger"
+                  onClick={() =>
+                    void run(async () => {
+                      await request(`${root}/caregiver`, "DELETE");
+                      await refreshProfiles();
+                      await refresh();
+                    })
+                  }
+                >
+                  Отозвать доступ помощника
+                </Button>
+              </>
+            )}
+          </SectionCard>
           {manager && (
-            <section className="tracking-access">
-              <h3>Доступ к профилю</h3>
+            <SectionCard title="Доступ к профилю">
               <p className="muted">
-                Пригласите пациента или помощника по email. Ссылка действует 7 дней.
+                Пригласите пациента или помощника по email. Ссылка действует 7
+                дней.
               </p>
               <form
                 className="tracking-form"
@@ -512,40 +519,48 @@ export default function TrackingPatient({
                   });
                 }}
               >
-                <label>
-                  Email
-                  <input name="email" type="email" required maxLength={254} />
-                </label>
-                <label>
-                  Роль
+                <Field
+                  label="Email"
+                  name="email"
+                  type="email"
+                  maxLength={254}
+                />
+                <FormField label="Роль">
                   <select name="role" defaultValue="CAREGIVER">
                     <option value="CAREGIVER">Помощник</option>
                     <option value="PATIENT">Подопечный</option>
                   </select>
-                </label>
-                <button type="submit">Создать приглашение</button>
+                </FormField>
+                <Button type="submit">Создать приглашение</Button>
               </form>
               {inviteToken && (
                 <div className="tracking-invite-token" role="status">
                   <strong>Токен для передачи приглашённому</strong>
                   <code>{inviteToken}</code>
-                  <button
-                    type="button"
-                    onClick={() => void navigator.clipboard?.writeText(inviteToken)}
+                  <Button
+                    kind="white"
+                    onClick={() =>
+                      void navigator.clipboard?.writeText(inviteToken)
+                    }
                   >
-                    Скопировать токен
-                  </button>
+                    <Icon name="copy" /> Скопировать токен
+                  </Button>
                 </div>
               )}
               <ReadStatus read={invitations} label="Загружаем приглашения…" />
               {invitations.data?.map((invitation) => (
                 <p key={invitation.id} className="tracking-invitation">
-                  {invitation.email} · {invitation.role === "CAREGIVER" ? "помощник" : "подопечный"} · {invitation.state === "PENDING" ? "ожидает принятия" : invitation.state.toLowerCase()}
+                  {invitation.email} ·{" "}
+                  {invitation.role === "CAREGIVER" ? "помощник" : "подопечный"}{" "}
+                  ·{" "}
+                  {invitation.state === "PENDING"
+                    ? "ожидает принятия"
+                    : invitation.state.toLowerCase()}
                 </p>
               ))}
-            </section>
+            </SectionCard>
           )}
-        </Panel>
+        </div>
       )}
       {manager && view === "inbox" && (
         <>
@@ -553,29 +568,48 @@ export default function TrackingPatient({
           <ReadStatus read={notices} label="Загружаем уведомления…" />
           {notices.data &&
             (notices.data.length === 0 ? (
-              <Panel title="Уведомлений пока нет." />
+              <Empty title="Уведомлений пока нет." />
             ) : (
-              <ul className="tracking-list">
+              <ul className="care-notices">
                 {notices.data.map((notice) => (
-                  <li key={notice.id}>
-                    <strong>
-                      {notice.kind === "PREVIOUS_DAY"
-                        ? "Отчёт за прошлый день"
-                        : "Последний отчёт отозван"}
-                    </strong>
-                    <p>
-                      {notice.title} · {fmt(notice.slot.day)},{" "}
-                      {notice.slot.time.slice(0, 5)}
-                    </p>
-                    <p>
-                      {showTime(notice.recorded, profile.zone)} ·{" "}
-                      {notice.read ? "Прочитано" : "Новое"}
-                    </p>
-                    <div className="tracking-actions">
-                      <button type="button" onClick={() => goTo(notice.slot)}>
+                  <li
+                    key={notice.id}
+                    className={
+                      notice.read
+                        ? "notification-card notification-read"
+                        : "notification-card"
+                    }
+                  >
+                    <span className="notification-card-icon">
+                      <Icon name="bell" />
+                    </span>
+                    <div>
+                      <h2>
+                        {notice.kind === "PREVIOUS_DAY"
+                          ? "Отчёт за прошлый день"
+                          : "Последний отчёт отозван"}
+                      </h2>
+                      <p>
+                        {notice.title} · {fmt(notice.slot.day)},{" "}
+                        {notice.slot.time.slice(0, 5)}
+                      </p>
+                      <p>
+                        <time dateTime={notice.recorded}>
+                          {showTime(notice.recorded, profile.zone)}
+                        </time>
+                        {" · "}
+                        {notice.read ? "Прочитано" : "Новое"}
+                      </p>
+                      <button
+                        className="notification-action"
+                        type="button"
+                        onClick={() => goTo(notice.slot)}
+                      >
                         Открыть день {notice.slot.day}
+                        <Icon name="arrow" />
                       </button>
                       <button
+                        className="notification-mark-read"
                         type="button"
                         onClick={() =>
                           void run(async () => {
@@ -587,6 +621,7 @@ export default function TrackingPatient({
                           })
                         }
                       >
+                        <Icon name={notice.read ? "undo" : "check"} />
                         {notice.read
                           ? "Отметить непрочитанным"
                           : "Отметить прочитанным"}
@@ -626,21 +661,17 @@ function TrackingCalendar({
   return (
     <>
       <div className="tracking-date">
-        <label>
-          Дата · {zone}
-          <input
-            type="date"
-            value={date}
-            onChange={(event) => selectDate(event.target.value)}
-          />
-        </label>
-        <button
-          type="button"
-          className="btn btn-secondary"
-          onClick={() => selectDate("")}
-        >
+        <Field
+          label={`Дата · ${zone}`}
+          name="calendar-date"
+          type="date"
+          required={false}
+          value={date}
+          onChange={(event) => selectDate(event.target.value)}
+        />
+        <Button kind="soft" onClick={() => selectDate("")}>
           Сегодня
-        </button>
+        </Button>
       </div>
       <div className="day-wrap" role="group" aria-label="Неделя">
         <button
@@ -692,7 +723,9 @@ function OccurrenceHeading({
   return (
     <div className="tracking-task-head">
       <span className="tracking-task-icon">
-        <Icon name={item.instruction.kind === "MEDICATION" ? "pill" : "activity"} />
+        <Icon
+          name={item.instruction.kind === "MEDICATION" ? "pill" : "activity"}
+        />
       </span>
       <div>
         <p>
@@ -710,7 +743,11 @@ function OccurrenceHeading({
 }
 
 function OccurrenceStatus({ status }: { status: Occurrence["status"] }) {
-  return <strong className="tracking-status" data-status={status}>{statuses[status]}</strong>;
+  return (
+    <strong className="tracking-status" data-status={status}>
+      {statuses[status]}
+    </strong>
+  );
 }
 
 function Task({
@@ -811,7 +848,7 @@ function Task({
   }
 
   return (
-    <article className="tracking-task">
+    <article className="card tracking-task">
       <OccurrenceHeading item={item} standalone={standalone} />
       {(item.zone !== profile.zone ||
         showTime(item.slot.scheduled, item.zone).slice(-5) !==
@@ -840,51 +877,47 @@ function Task({
       {!preview && (
         <div className="tracking-actions">
           {incomplete && !handler && (
-            <button type="button" onClick={() => send("CLAIM")}>
+            <Button kind="soft" onClick={() => send("CLAIM")}>
               {actions.CLAIM}
-            </button>
+            </Button>
           )}
           {handler?.actor === account.id && (
-            <button
-              type="button"
+            <Button
+              kind="soft"
               onClick={() => send("RELEASE", { expectedHandler: handler })}
             >
               {actions.RELEASE}
-            </button>
+            </Button>
           )}
           {incomplete && handler && handler.actor !== account.id && (
-            <button type="button" onClick={() => choose("TAKEOVER")}>
+            <Button kind="soft" onClick={() => choose("TAKEOVER")}>
               {actions.TAKEOVER}
-            </button>
+            </Button>
           )}
           {open && !own && (
-            <button
-              className="tracking-primary"
-              type="button"
-              onClick={() => choose("REPORT")}
-            >
+            <Button kind="primary" onClick={() => choose("REPORT")}>
               {actions.REPORT}
-            </button>
+            </Button>
           )}
           {latest && latest.action !== "RETRACT" && (
             <>
-              <button type="button" onClick={() => choose("CORRECT")}>
+              <Button kind="soft" onClick={() => choose("CORRECT")}>
                 {actions.CORRECT}
-              </button>
-              <button type="button" onClick={() => choose("RETRACT")}>
+              </Button>
+              <Button kind="danger" onClick={() => choose("RETRACT")}>
                 {actions.RETRACT}
-              </button>
+              </Button>
             </>
           )}
           {manager && incomplete && !handler && !item.reports.length && (
-            <button type="button" onClick={() => choose("CANCEL")}>
+            <Button kind="danger" onClick={() => choose("CANCEL")}>
               {actions.CANCEL}
-            </button>
+            </Button>
           )}
           {manager && !open && (
-            <button type="button" onClick={() => send("REOPEN")}>
+            <Button kind="soft" onClick={() => send("REOPEN")}>
               {actions.REOPEN}
-            </button>
+            </Button>
           )}
         </div>
       )}
@@ -895,28 +928,25 @@ function Task({
             <p>Текущий исполнитель при выборе · {selection.handler.name}</p>
           )}
           {(action === "REPORT" || action === "CORRECT") && (
-            <label>
-              Фактическое время (часовой пояс устройства)
-              <input
-                name="actual"
-                type="datetime-local"
-                required
-                max={localInput()}
-                defaultValue={localInput(
-                  action === "CORRECT" && selection?.latest?.actual
-                    ? new Date(selection.latest.actual)
-                    : new Date(),
-                )}
-              />
-            </label>
+            <Field
+              label="Фактическое время (часовой пояс устройства)"
+              name="actual"
+              type="datetime-local"
+              required
+              max={localInput()}
+              defaultValue={localInput(
+                action === "CORRECT" && selection?.latest?.actual
+                  ? new Date(selection.latest.actual)
+                  : new Date(),
+              )}
+            />
           )}
           {(action === "CORRECT" ||
             action === "RETRACT" ||
             action === "TAKEOVER") && (
-            <label>
-              Причина
+            <FormField label="Причина">
               <textarea name="reason" required maxLength={1000} />
-            </label>
+            </FormField>
           )}
           {action === "REPORT" && item.completedAt && (
             <label>
@@ -934,7 +964,8 @@ function Task({
             </label>
           )}
           <div className="tracking-actions">
-            <button
+            <Button
+              type="submit"
               disabled={
                 action === "REPORT" &&
                 !!item.completedAt &&
@@ -942,10 +973,10 @@ function Task({
               }
             >
               Сохранить
-            </button>
-            <button type="button" onClick={() => setSelection(undefined)}>
+            </Button>
+            <Button kind="soft" onClick={() => setSelection(undefined)}>
               Закрыть
-            </button>
+            </Button>
           </div>
         </form>
       )}

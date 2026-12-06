@@ -1,6 +1,14 @@
 import { CatalogSearch } from "./CatalogSearch";
 import { useCallback, useState } from "react";
-import { Icon, Modal } from "../../../shared/ui";
+import {
+  Button,
+  Empty,
+  Field,
+  Heading,
+  Icon,
+  IconButton,
+  Modal,
+} from "../../../shared/ui";
 import {
   showTime,
   type Account,
@@ -33,52 +41,82 @@ export function HouseholdStock({
   const [name, setName] = useState("");
   const [unit, setUnit] = useState("");
   const closeStock = useCallback(() => setAdding(false), []);
-  return (
-    <section className="stock-overview">
-      {open ? (
+  const stockStatus = stock.error ? (
+    <ReadProblem error={stock.error} retry={stock.retry} />
+  ) : !stock.data ? (
+    <p role="status">Загружаем запас…</p>
+  ) : null;
+
+  if (open) {
+    return (
+      <section className="stock-overview" aria-label="Аптечка дома">
         <div className="stock-overview-head">
           <div>
             <p className="stock-eyebrow">Запас лекарств</p>
             <h2>Аптечка дома</h2>
           </div>
-          <button
-            className="icon-btn"
+          <IconButton
+            icon="arrow"
             aria-label="Открыть аптечку"
             onClick={open}
-          >
-            <Icon name="arrow" />
-          </button>
+          />
         </div>
-      ) : (
-        profile.role === "MANAGER" && (
-          <div className="page-actions">
-            <button
-              className="icon-btn"
+        {stockStatus}
+        {stock.data?.length === 0 && <p>В аптечке пока нет лекарств.</p>}
+        <div className="stock-overview-list">
+          {stock.data?.slice(-3).map((lot) => (
+            <div className="stock-overview-row" key={lot.id}>
+              <strong>{lot.name}</strong>
+              <strong className="stock-overview-qty">
+                {lot.quantity} {lot.unit}
+              </strong>
+            </div>
+          ))}
+        </div>
+      </section>
+    );
+  }
+
+  return (
+    <>
+      <Heading
+        title="Домашняя аптечка"
+        action={
+          profile.role === "MANAGER" && (
+            <IconButton
+              icon="plus"
               aria-label="Добавить лекарство"
               onClick={() => {
                 setName("");
                 setUnit("");
                 setAdding(true);
               }}
-            >
-              <Icon name="plus" />
-            </button>
-          </div>
-        )
+            />
+          )
+        }
+      />
+      {stockStatus}
+      {stock.data?.length === 0 && (
+        <Empty title="В аптечке пока нет лекарств." />
       )}
-      {stock.error && <ReadProblem error={stock.error} retry={stock.retry} />}
-      {!stock.data && !stock.error && <p role="status">Загружаем запас…</p>}
-      {stock.data?.length === 0 && <p>В аптечке пока нет лекарств.</p>}
-      <div className="stock-overview-list">
-        {(open ? stock.data?.slice(-3) : stock.data)?.map((lot) => (
-          <div className="stock-overview-row" key={lot.id}>
-            <strong>{lot.name}</strong>
-            <span className="stock-overview-qty">
-              {lot.quantity} {lot.unit}
-            </span>
-          </div>
-        ))}
-      </div>
+      {stock.data && stock.data.length > 0 && (
+        <div className="pharmacy-inventory">
+          {stock.data.map((lot) => (
+            <article key={lot.id} className="pharmacy-item">
+              <div className="pharmacy-item-header">
+                <span className="med-icon">
+                  <Icon name="pill" />
+                </span>
+                <h2 className="grow">{lot.name}</h2>
+                <div className="pharmacy-total">
+                  <strong>{lot.quantity}</strong>
+                  <small>{lot.unit}</small>
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
       {adding && (
         <Modal title="Добавить лекарство" bottomSheet onClose={closeStock}>
           <CatalogSearch
@@ -105,42 +143,33 @@ export function HouseholdStock({
               });
             }}
           >
-            <label>
-              Название
-              <input
-                name="name"
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                required
-                maxLength={200}
-              />
-            </label>
-            <label>
-              Количество
-              <input
-                name="qty"
-                type="number"
-                min="1"
-                max="2147483647"
-                required
-              />
-            </label>
-            <label>
-              Единица измерения
-              <input
-                name="unit"
-                value={unit}
-                onChange={(event) => setUnit(event.target.value)}
-                placeholder="Например, табл."
-                required
-                maxLength={60}
-              />
-            </label>
-            <button>Сохранить</button>
+            <Field
+              label="Название"
+              name="name"
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              maxLength={200}
+            />
+            <Field
+              label="Количество"
+              name="qty"
+              type="number"
+              min="1"
+              max="2147483647"
+            />
+            <Field
+              label="Единица измерения"
+              name="unit"
+              value={unit}
+              onChange={(event) => setUnit(event.target.value)}
+              placeholder="Например, табл."
+              maxLength={60}
+            />
+            <Button type="submit">Сохранить</Button>
           </form>
         </Modal>
       )}
-    </section>
+    </>
   );
 }
 
@@ -156,38 +185,40 @@ export function CareChat({
   const chat = useTrackingRead<Message[]>(request, path);
   const [draft, setDraft] = useState("");
   const currentAuthor = preview ? profile.caregiver : account.id;
+  const title =
+    profile.role === "MANAGER" ? "Чат с сиделкой" : "Чат с менеджером лечения";
   return (
-    <>
+    <div className="chat-page">
+      <Heading title={title} />
       {chat.error && <ReadProblem error={chat.error} retry={chat.retry} />}
-      <div
-        className="chat-thread"
-        role="region"
-        aria-label={
-          profile.role === "MANAGER"
-            ? "Чат с сиделкой"
-            : "Чат с менеджером лечения"
-        }
-      >
+      <div className="chat-thread" role="region" aria-label={title}>
         {!chat.data && !chat.error && <p role="status">Загружаем сообщения…</p>}
         {chat.data?.length === 0 && (
           <p className="chat-empty">Здесь появятся сообщения команды ухода.</p>
         )}
-        {chat.data?.map((msg) => (
-          <div
-            className={`chat-msg ${(msg.demoCaregiver ? demoCaregiverRun : msg.author === currentAuthor) ? "own" : ""}`}
-            key={msg.id}
-          >
-            <div className="chat-col">
-              <span className="chat-sender">{msg.authorName}</span>
-              <div className="chat-bubble">
-                <p className="chat-text">{msg.text}</p>
-                <time className="chat-time">
-                  {showTime(msg.recorded, profile.zone)}
-                </time>
+        {chat.data?.map((msg) => {
+          const own = msg.demoCaregiver
+            ? Boolean(demoCaregiverRun)
+            : msg.author === currentAuthor;
+          return (
+            <div className={own ? "chat-msg own" : "chat-msg"} key={msg.id}>
+              {!own && (
+                <span className="chat-avatar" aria-hidden="true">
+                  {msg.authorName.slice(0, 1)}
+                </span>
+              )}
+              <div className="chat-col">
+                <span className="chat-sender">{msg.authorName}</span>
+                <div className="chat-bubble">
+                  <p className="chat-text">{msg.text}</p>
+                  <time className="chat-time" dateTime={msg.recorded}>
+                    {showTime(msg.recorded, profile.zone)}
+                  </time>
+                </div>
               </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
       {(!preview || demoCaregiverRun) && (
         <form
@@ -224,6 +255,6 @@ export function CareChat({
           </button>
         </form>
       )}
-    </>
+    </div>
   );
 }

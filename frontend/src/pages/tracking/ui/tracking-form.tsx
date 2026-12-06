@@ -1,4 +1,5 @@
-import type { FormEvent, PropsWithChildren } from "react";
+import type { FormEvent } from "react";
+import { Button } from "../../../shared/ui";
 
 export const roles = {
   MANAGER: "Менеджер",
@@ -6,18 +7,6 @@ export const roles = {
   PATIENT: "Подопечный",
 };
 export type Run = (action: () => Promise<void>) => Promise<void>;
-
-export function Panel({
-  title,
-  children,
-}: PropsWithChildren<{ title: string }>) {
-  return (
-    <section className="tracking-panel">
-      <h2>{title}</h2>
-      {children}
-    </section>
-  );
-}
 
 export function fields(event: FormEvent<HTMLFormElement>) {
   event.preventDefault();
@@ -35,9 +24,9 @@ export function ReadProblem({
   return (
     <div className="tracking-error">
       <p role="alert">{error}</p>
-      <button type="button" className="btn btn-secondary" onClick={retry}>
+      <Button kind="white" onClick={retry}>
         Повторить
-      </button>
+      </Button>
     </div>
   );
 }

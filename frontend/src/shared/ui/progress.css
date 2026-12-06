@@ -1,0 +1,202 @@
+.today-progress {
+  display: block;
+  width: 100%;
+  text-align: left;
+  color: inherit;
+  margin-top: 18px;
+  padding: 22px;
+  border: 1px solid #dce8e5;
+  border-radius: var(--card-radius);
+  background: linear-gradient(130deg, #f1f7f3, #fff);
+}
+.today-progress-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.today-progress-date {
+  display: block;
+  margin-bottom: 7px;
+  color: #758f89;
+  font-size: 11px;
+}
+.today-progress-title {
+  display: block;
+  font-size: 20px;
+  letter-spacing: -0.5px;
+}
+.today-progress-percent {
+  color: #4c8b74;
+  font-size: 30px;
+  font-weight: 500;
+  letter-spacing: -1px;
+}
+.today-progress-count {
+  display: block;
+  margin-top: 18px;
+  font-size: 14px;
+  color: #365c50;
+}
+.today-progress-track {
+  display: block;
+  height: 10px;
+  margin-top: 12px;
+  overflow: hidden;
+  border-radius: var(--pill-radius);
+  background: #dfebe5;
+}
+.today-progress-track > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #4c8b74, #8ab69b);
+}
+.today-progress-caption {
+  display: block;
+  margin-top: 12px;
+  color: #758f89;
+  font-size: 12px;
+  line-height: 1.7;
+}
+.today-progress-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  margin-top: 18px;
+  padding: 14px 0 0;
+  border: 0;
+  border-top: 1px solid #dce8e5;
+  background: transparent;
+  color: #365c50;
+  text-align: left;
+  font-size: 12px;
+}
+.swipe-control {
+  margin-top: 26px;
+}
+.swipe-track {
+  --swipe-progress: 0;
+  position: relative;
+  isolation: isolate;
+  container-type: inline-size;
+  height: 66px;
+  border-radius: var(--pill-radius);
+  background: #0b4054;
+  box-shadow: 0 6px 18px #123c5110;
+  overflow: hidden;
+  transition:
+    background 0.4s,
+    box-shadow 0.4s;
+  user-select: none;
+}
+.swipe-fill {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, #21715e, #368e72);
+  transform: translateX(calc((var(--swipe-progress) - 1) * 100%));
+  transition: transform 0.32s ease-out;
+  z-index: -1;
+}
+.swipe-label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding: 0 20px 0 65px;
+  color: #fff;
+  font-size: 17px;
+  font-weight: 500;
+  white-space: nowrap;
+  opacity: calc(1 - var(--swipe-progress) * 0.85);
+  transition: opacity 0.2s;
+}
+.swipe-handle {
+  position: absolute;
+  left: 6px;
+  top: 6px;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  border: 1px solid #ffffff90;
+  background: #fff;
+  color: #124e62;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 3px 12px #001a3330;
+  touch-action: none;
+  cursor: grab;
+  transform: translateX(calc(var(--swipe-progress) * (100cqw - 66px)));
+  transition:
+    transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1),
+    color 0.3s;
+}
+.swipe-handle .react-icon svg {
+  width: 25px;
+  height: 25px;
+}
+.swipe-track.is-dragging .swipe-handle {
+  transition: none;
+  cursor: grabbing;
+}
+.swipe-track.is-dragging .swipe-fill {
+  transition: none;
+}
+.swipe-track.is-complete {
+  background: #2d8068;
+  box-shadow: 0 5px 24px #2d80681a;
+}
+.swipe-track.is-complete .swipe-label {
+  opacity: 1;
+  padding: 0 65px 0 20px;
+  animation: swipe-label-in 0.35s ease-out;
+}
+.swipe-track.is-complete .swipe-handle {
+  color: #2d8068;
+  opacity: 1;
+  cursor: default;
+}
+.swipe-track.is-complete .swipe-handle:disabled {
+  opacity: 1;
+}
+.swipe-track.is-disabled {
+  background: #dbe6ec;
+  box-shadow: none;
+}
+.swipe-track.is-disabled .swipe-label {
+  color: #6c8595;
+}
+.swipe-track.is-disabled .swipe-handle {
+  color: #93a9b6;
+  opacity: 0.8;
+}
+@media (max-width: 359px) {
+  .swipe-label {
+    font-size: 14px;
+    padding-right: 12px;
+  }
+}
+.swipe-sr-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@keyframes swipe-label-in {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

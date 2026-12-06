@@ -1,16 +1,14 @@
-.tracking-app {
-  --tracking-muted: #526775;
-  --tracking-success: #32634f;
-  --tracking-border: #dce5e9;
-}
-
-.role-picker-back {
-  align-self: stretch;
-  margin-block-end: 12px;
-}
-
 .tracking-app #main:focus {
   outline: none;
+}
+
+.tracking-form .field,
+.tracking-workspace > .field {
+  margin: 0;
+}
+
+.tracking-form > .btn {
+  margin: 0;
 }
 
 .tracking-app .page-head {
@@ -22,7 +20,7 @@
 .tracking-app .today-progress-date,
 .tracking-app .today-progress-caption,
 .tracking-app nav#nav button:not(.active) {
-  color: var(--tracking-muted);
+  color: var(--muted);
 }
 
 .tracking-app nav#nav button {
@@ -43,7 +41,7 @@
 }
 
 .tracking-app .today-progress-percent {
-  color: var(--tracking-success);
+  color: var(--success);
   font-variant-numeric: tabular-nums;
 }
 
@@ -62,47 +60,22 @@
   margin: 0;
 }
 
-.tracking-panel,
 .tracking-task,
-.tracking-list > li,
 .tracking-preview {
   overflow-wrap: anywhere;
-  border: 1px solid var(--tracking-border);
-  border-radius: 20px;
-  background: var(--white);
+  overflow: visible;
   padding: 16px;
 }
 
-.tracking-panel > * + *,
 .tracking-task > * + *,
-.tracking-list > li > * + *,
 .tracking-preview > * + * {
   margin-top: 10px;
 }
 
 .tracking-form {
   display: grid;
-  justify-items: start;
   gap: 12px;
   min-width: 0;
-}
-
-.tracking-form > label {
-  width: 100%;
-}
-
-.tracking-app :is(input:not([type="checkbox"]), select, textarea) {
-  display: block;
-  width: 100%;
-  min-height: 42px;
-  min-width: 0;
-  max-width: 100%;
-  margin-top: 4px;
-  padding: 7px 10px;
-  color: var(--ink);
-  border: 1px solid #aebec7;
-  border-radius: 10px;
-  background: var(--white);
 }
 
 .tracking-actions,
@@ -113,10 +86,14 @@
   gap: 8px;
 }
 
+.tracking-date .field {
+  margin: 0;
+}
+
 .tracking-date {
   align-items: end;
   justify-content: space-between;
-  color: var(--tracking-muted);
+  color: var(--muted);
   font-size: 13px;
 }
 
@@ -127,7 +104,7 @@
 
 .tracking-app .day {
   min-width: 0;
-  color: var(--tracking-muted);
+  color: var(--muted);
 }
 
 .tracking-app .day-nav {
@@ -144,28 +121,6 @@
 .tracking-app .plan-sections button {
   color: var(--green);
   font-size: 12px;
-}
-
-.tracking-panel button,
-.tracking-task button,
-.tracking-list > li button,
-.tracking-date button,
-.tracking-error button {
-  min-height: 42px;
-  padding: 7px 12px;
-  border: 1px solid var(--tracking-border);
-  border-radius: 12px;
-  background: var(--bg);
-  color: var(--green);
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.tracking-task .tracking-primary,
-.tracking-form button:first-of-type:not([type="button"]) {
-  border-color: var(--green);
-  background: var(--green);
-  color: var(--white);
 }
 
 .tracking-list {
@@ -203,7 +158,7 @@
 }
 
 .tracking-task-head p {
-  color: var(--tracking-muted);
+  color: var(--muted);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
@@ -215,7 +170,7 @@
   width: 38px;
   height: 38px;
   border-radius: 12px;
-  background: #e9f0f4;
+  background: var(--light);
   color: var(--green);
 }
 
@@ -223,25 +178,25 @@
   display: inline-block;
   padding: 2px 8px;
   border-radius: 8px;
-  background: #e9f0f4;
+  background: var(--light);
   color: var(--green);
   font-size: 12px;
 }
 
 .tracking-status[data-status="COMPLETED"] {
   background: #e4efe8;
-  color: var(--tracking-success);
+  color: var(--success);
 }
 
 .tracking-status[data-status="CANCELLED"] {
   background: #edf0f2;
-  color: var(--tracking-muted);
+  color: var(--muted);
 }
 
 .tracking-status[data-status="OVERDUE"],
 .tracking-error {
-  background: #fbefeb;
-  color: #8d3d30;
+  background: var(--redbg);
+  color: var(--danger);
 }
 
 .tracking-app summary {
@@ -263,40 +218,13 @@
   margin-top: 8px;
 }
 
-.tracking-app .patient-drum {
-  display: grid;
-  gap: 12px;
-  height: auto;
-  min-height: 0;
-}
-.tracking-app .patient-drum .drum-finished {
-  position: static;
-  transform: none;
-}
-.tracking-app .patient-drum .drum-summary {
-  width: 100%;
-  border-radius: 20px;
-  background: #eaf2ef;
-  text-align: left;
-}
-.tracking-app .report-entry {
-  border-top: 1px solid var(--tracking-border);
-  padding-block: 10px;
-}
-.tracking-app .chat-text, .tracking-app .stock-overview-row {
+.tracking-app .chat-text {
   overflow-wrap: anywhere;
 }
 .tracking-preview-note {
   margin-bottom: 12px;
-  color: var(--tracking-muted);
+  color: var(--muted);
   font-size: 13px;
-}
-.tracking-access {
-  display: grid;
-  gap: 10px;
-  margin-top: 18px;
-  padding-top: 18px;
-  border-top: 1px solid var(--tracking-border);
 }
 .tracking-invitation {
   padding: 10px 12px;
@@ -320,7 +248,6 @@
   background: #fff;
   font-size: 12px;
 }
-.account-card:disabled { opacity: .65; }
 .tracking-app .regular-event-summary { width: 100%; }
 .tracking-app .regular-event-card {
   display: grid;
@@ -329,7 +256,7 @@
   gap: 12px;
 }
 .tracking-app .regular-event-delete {
-  color: #a66856;
+  color: var(--danger);
 }
 .tracking-app .regular-event-card > .tracking-preview {
   grid-column: 1 / -1;

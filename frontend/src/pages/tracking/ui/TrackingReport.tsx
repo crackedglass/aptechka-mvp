@@ -1,14 +1,60 @@
 import { useState } from "react";
-import { Heading } from "../../../shared/ui";
+import { Heading, Icon } from "../../../shared/ui";
 import { fmt } from "../../../shared/lib/calendar-date";
 import {
   showTime,
   type Day,
+  type Occurrence,
   type Profile,
   type Request,
 } from "../api/tracking-api";
 import { useTrackingRead } from "../model/tracking-read";
 import { ReadProblem } from "./tracking-form";
+import "./treatment.css";
+
+function ReportEntry({ item, zone }: { item: Occurrence; zone: string }) {
+  const status = item.completedAt
+    ? {
+        tone: "taken",
+        icon: "check",
+        label: "Выполнено · " + showTime(item.completedAt, zone),
+      }
+    : item.status === "CANCELLED"
+      ? { tone: "cancelled", icon: "stop", label: "Отменено" }
+      : { tone: "waiting", icon: "clock", label: "Нет подтверждения" };
+  return (
+    <article className={`doctor-dose doctor-dose-${status.tone}`}>
+      <time dateTime={item.slot.time}>{item.slot.time.slice(0, 5)}</time>
+      <span className="doctor-dose-dot">
+        <Icon name={status.icon} />
+      </span>
+      <div className="doctor-dose-copy">
+        <div className="doctor-dose-title">
+          <strong>{item.instruction.title}</strong>
+        </div>
+        <p>
+          {item.instruction.kind === "MEDICATION"
+            ? `${item.instruction.dose} ${item.instruction.unit}`
+            : item.instruction.instructions}
+        </p>
+        <span className={`doctor-status doctor-status-${status.tone}`}>
+          {status.label}
+        </span>
+        {item.reports.flat().map((rev) => (
+          <p className="doctor-dose-source" key={rev.seq}>
+            {rev.authorName} ·{" "}
+            {rev.action === "RETRACT"
+              ? "Отозвано"
+              : rev.action === "CORRECT"
+                ? "Исправлено"
+                : "Отмечено"}{" "}
+            · {showTime(rev.recorded, zone)} {rev.reason}
+          </p>
+        ))}
+      </div>
+    </article>
+  );
+}
 
 export function TrackingReport({
   profile,
@@ -31,15 +77,18 @@ export function TrackingReport({
   const cancelled =
     events?.filter((item) => item.status === "CANCELLED").length ?? 0;
   return (
-    <>
-      {!journal && <p className="doctor-kicker">ИНФОРМАЦИЯ ДЛЯ ВРАЧА</p>}
-      <Heading
-        title={journal ? "Журнал" : "История приёмов"}
-        subtitle={profile.name}
-      />
-      <div className="segmented" aria-label="Период">
+    <div className="tracking-report stack">
+      <div>
+        {!journal && <p className="doctor-kicker">ИНФОРМАЦИЯ ДЛЯ ВРАЧА</p>}
+        <Heading
+          title={journal ? "Журнал" : "История приёмов"}
+          subtitle={profile.name}
+        />
+      </div>
+      <div className="segmented" role="group" aria-label="Период">
         {[1, 7, 30].map((period) => (
           <button
+            type="button"
             key={period}
             aria-pressed={period === days}
             className={period === days ? "active" : ""}
@@ -74,42 +123,21 @@ export function TrackingReport({
           ? day.occurrences.filter((i) => i.reports.length)
           : day.occurrences;
         return (
-          <section className="card" key={day.date}>
-            <h3>{fmt(day.date)}</h3>
-            {!items.length && <p>Нет данных</p>}
-            {items.map((item) => (
-              <article className="report-entry" key={item.id}>
-                <strong>
-                  {item.slot.time.slice(0, 5)} · {item.instruction.title}
-                </strong>
-                <p>
-                  {item.instruction.kind === "MEDICATION"
-                    ? `${item.instruction.dose} ${item.instruction.unit}`
-                    : item.instruction.instructions}
-                </p>
-                <p>
-                  {item.completedAt
-                    ? "Выполнено · " + showTime(item.completedAt, profile.zone)
-                    : item.status === "CANCELLED"
-                      ? "Отменено"
-                      : "Нет подтверждения"}
-                </p>
-                {item.reports.flat().map((rev) => (
-                  <p key={rev.seq}>
-                    {rev.authorName} ·{" "}
-                    {rev.action === "RETRACT"
-                      ? "Отозвано"
-                      : rev.action === "CORRECT"
-                        ? "Исправлено"
-                        : "Отмечено"}{" "}
-                    · {showTime(rev.recorded, profile.zone)} {rev.reason}
-                  </p>
-                ))}
-              </article>
-            ))}
+          <section key={day.date}>
+            <div className="doctor-day-heading">
+              <h2>
+                <time dateTime={day.date}>{fmt(day.date)}</time>
+              </h2>
+            </div>
+            <div className="doctor-day-card">
+              {!items.length && <p className="report-empty-day">Нет данных</p>}
+              {items.map((item) => (
+                <ReportEntry key={item.id} item={item} zone={profile.zone} />
+              ))}
+            </div>
           </section>
         );
       })}
-    </>
+    </div>
   );
 }

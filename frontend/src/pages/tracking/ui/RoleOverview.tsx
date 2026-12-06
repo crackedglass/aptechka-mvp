@@ -1,8 +1,8 @@
-import { useState } from "react";
-import { Icon } from "../../../shared/ui";
-import { SwipeToConfirm } from "../../../shared/ui/SwipeToConfirm";
+import { useState, type CSSProperties } from "react";
+import { Empty, Icon, SwipeToConfirm } from "../../../shared/ui";
 import type { Day, Occurrence, Request } from "../api/tracking-api";
 import type { Run } from "./tracking-form";
+import "./role-screens.css";
 
 function description(item: Occurrence) {
   return item.instruction.kind === "MEDICATION"
@@ -24,29 +24,35 @@ export function TaskChecklist({
     <>
       <section className="todo-hero">
         <div className="todo-hero-copy">
-          <h2>План лечения на сегодня</h2>
+          <h1>План лечения на сегодня</h1>
           <span className="todo-hero-count">
             {done} из {tasks.length} выполнено
           </span>
         </div>
         <div
           className="todo-ring"
-          style={{
-            background: `conic-gradient(#4c8b74 ${percent}%, #dbe6ec 0)`,
-          }}
+          style={{ "--day-progress": `${percent}%` } as CSSProperties}
+          role="progressbar"
+          aria-label="Выполнение плана лечения на сегодня"
+          aria-valuenow={percent}
+          aria-valuemin={0}
+          aria-valuemax={100}
         >
           <strong>{percent}%</strong>
         </div>
       </section>
       <div className="todo-list">
-        {!tasks.length && <p>На сегодня ничего не запланировано.</p>}
+        {!tasks.length && <Empty title="На сегодня ничего не запланировано." />}
         {tasks.map((item) => (
           <button
+            type="button"
             key={item.id}
-            className={`todo-item ${item.completedAt ? "done" : ""}`}
+            className={`todo-item ${item.completedAt ? "done" : item.status === "OVERDUE" ? "missed" : ""}`}
             onClick={() => select(item.id)}
           >
-            <time className="todo-time">{item.slot.time.slice(0, 5)}</time>
+            <time className="todo-time" dateTime={item.slot.scheduled}>
+              {item.slot.time.slice(0, 5)}
+            </time>
             <span className="todo-icon">
               <Icon
                 name={
@@ -59,7 +65,19 @@ export function TaskChecklist({
               <small>{description(item)}</small>
             </span>
             <span className="todo-status">
-              <Icon name={item.completedAt ? "check" : "arrow"} />
+              {item.completedAt ? (
+                <span
+                  className="todo-check on"
+                  role="img"
+                  aria-label="Выполнено"
+                >
+                  <Icon name="check" />
+                </span>
+              ) : item.status === "OVERDUE" ? (
+                <span className="todo-flag">Просрочено</span>
+              ) : (
+                <Icon name="arrow" />
+              )}
             </span>
           </button>
         ))}
@@ -94,27 +112,39 @@ export function PatientSchedule({
   const item = pending[0];
   const previous = scheduled.filter((item) => item.completedAt).at(-1);
   const [attempt, setAttempt] = useState(0);
-  function summary(event: Occurrence, label: string) {
+  function summary(event: Occurrence, slot: "previous" | "next") {
     return (
-      <button className="drum-summary" onClick={openDay}>
+      <button
+        type="button"
+        className={`drum-summary drum-${slot}`}
+        onClick={openDay}
+      >
         <span className="drum-summary-icon">
           <Icon name={event.completedAt ? "check" : "clock"} />
         </span>
         <span className="drum-summary-copy">
-          <span className="drum-summary-label">{label}</span>
+          <span className="drum-summary-label">
+            {slot === "previous" ? "Уже отмечено" : "Затем по плану"}
+          </span>
           <strong>{event.instruction.title}</strong>
         </span>
-        <time>{event.slot.time.slice(0, 5)}</time>
+        <time dateTime={event.slot.scheduled}>
+          {event.slot.time.slice(0, 5)}
+        </time>
       </button>
     );
   }
   return (
     <div className="patient-drum">
-      {previous && summary(previous, "Уже отмечено")}
+      {previous && summary(previous, "previous")}
       {item ? (
         <section className="senior-card">
-          <div className="drum-status">По расписанию</div>
-          <div className="time-big">{item.slot.time.slice(0, 5)}</div>
+          <div className="drum-status">
+            <Icon name="clock" /> По расписанию
+          </div>
+          <time className="time-big" dateTime={item.slot.scheduled}>
+            {item.slot.time.slice(0, 5)}
+          </time>
           <div className="med-icon">
             <Icon
               name={
@@ -158,7 +188,9 @@ export function PatientSchedule({
         </section>
       ) : (
         <section className="drum-finished">
-          <Icon name="check" />
+          <span className="drum-finished-icon">
+            <Icon name={scheduled.length ? "check" : "calendar"} />
+          </span>
           <h2>
             {scheduled.length
               ? "План на сегодня выполнен"
@@ -166,7 +198,7 @@ export function PatientSchedule({
           </h2>
         </section>
       )}
-      {pending[1] && summary(pending[1], "Затем по плану")}
+      {pending[1] && summary(pending[1], "next")}
     </div>
   );
 }

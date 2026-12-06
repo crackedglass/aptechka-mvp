@@ -1,0 +1,131 @@
+.role-picker-back {
+  align-self: stretch;
+  margin-block-end: 12px;
+}
+
+.login-intro h1 {
+  margin: 0;
+  text-wrap: balance;
+}
+
+.account-copy {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.account-arrow {
+  flex: none;
+}
+
+.account-card:disabled {
+  background: var(--bg);
+  border-color: var(--line);
+  box-shadow: none;
+  cursor: default;
+  transform: none;
+}
+
+.account-card:disabled .account-arrow {
+  visibility: hidden;
+}
+
+.tracking-app .todo-hero {
+  margin: 0;
+}
+
+.todo-hero h1 {
+  margin: 0 0 6px;
+  font-size: 22px;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+.tracking-app .todo-ring {
+  background: conic-gradient(
+    var(--success) var(--day-progress),
+    var(--line) 0
+  );
+}
+
+.tracking-app .todo-item:focus-visible {
+  outline-offset: -3px;
+}
+
+.tracking-app .todo-copy {
+  overflow-wrap: anywhere;
+}
+
+.tracking-app .todo-copy small {
+  white-space: normal;
+  color: var(--muted);
+}
+
+.tracking-app .patient-drum {
+  display: grid;
+  gap: 12px;
+  height: auto;
+  margin: 0;
+  overflow: visible;
+  overflow-wrap: anywhere;
+}
+
+.patient-drum .drum-summary {
+  width: 100%;
+  min-height: 68px;
+  height: auto;
+  border: 0;
+  border-radius: 20px;
+  text-align: left;
+  transform: none;
+}
+
+.patient-drum .drum-summary-copy strong {
+  white-space: normal;
+}
+
+.patient-drum .time-big {
+  display: block;
+  font-variant-numeric: tabular-nums;
+}
+
+.patient-drum .drum-status + .time-big {
+  margin-block-start: 10px;
+}
+
+.tracking-app .patient-drum .drum-finished {
+  position: static;
+  height: auto;
+  padding: 32px 22px;
+  transform: none;
+}
+
+@media (max-width: 359px) {
+  .tracking-app .todo-item {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 4px 10px;
+  }
+
+  .tracking-app .todo-time {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .tracking-app .todo-icon {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .tracking-app .todo-copy,
+  .tracking-app .todo-status {
+    grid-row: 1 / 3;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .account-card,
+  .tracking-app .drum-finished {
+    animation: none;
+    transition: none;
+  }
+}

@@ -1,0 +1,124 @@
+header#header {
+  position: sticky;
+  top: 0;
+  z-index: 25;
+  padding: 25px 22px 14px;
+  background: #f2f6f9;
+}
+.header-account-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.brand {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+  color: #123b4c;
+  font-size: 21px;
+  font-weight: 650;
+  letter-spacing: -0.9px;
+}
+.brand-logo {
+  object-fit: contain;
+  user-select: none;
+}
+.brand .brand-logo {
+  display: block;
+  width: 145px;
+  height: auto;
+  max-width: 100%;
+}
+
+nav#nav {
+  position: fixed;
+  z-index: 30;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  left: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px;
+  width: min(404px, calc(100% - 28px));
+  height: 64px;
+  padding: 7px;
+  border: 1px solid #ffffffd9;
+  border-radius: var(--pill-radius);
+  background: #ffffffef;
+  box-shadow: 0 8px 30px #25476511;
+  backdrop-filter: blur(12px);
+  transform: translateX(-50%);
+}
+
+nav:where(#nav) button {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 42px;
+  min-height: 44px;
+  height: 46px;
+  padding: 10px;
+  border: 0;
+  border-radius: var(--pill-radius);
+  background: none;
+  color: #8ba2b2;
+  font-size: 9px;
+}
+nav:where(#nav) button:not(.active) > span {
+  display: none;
+}
+nav#nav button > .react-icon {
+  display: inline-flex;
+}
+nav#nav button span {
+  white-space: normal;
+  line-height: 1.2;
+}
+
+nav:where(#nav) button.active {
+  flex: 1.8;
+  min-width: 93px;
+  background: #0b233d;
+  color: #fff;
+  box-shadow: 0 4px 9px #102a4212;
+  font-size: 10px;
+  font-weight: 450;
+}
+nav:where(#nav) button svg {
+  width: 20px;
+  height: 20px;
+}
+
+@media (max-width: 480px) {
+  nav#nav button span {
+    max-width: 72px;
+    font-size: 9px;
+  }
+}
+@media (max-width: 359px) {
+  header#header {
+    padding-inline: 16px;
+  }
+  .brand .brand-logo {
+    width: 123px;
+  }
+  nav#nav {
+    width: calc(100% - 24px);
+    height: 60px;
+    padding: 6px;
+  }
+  nav:where(#nav) button {
+    min-width: 36px;
+    padding: 8px;
+    font-size: 8px;
+  }
+  nav:where(#nav) button.active {
+    min-width: 85px;
+    font-size: 9px;
+  }
+}

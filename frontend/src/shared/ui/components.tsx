@@ -1,4 +1,9 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  type ComponentPropsWithoutRef,
+  type ReactNode,
+} from "react";
 import { icon } from "./icons";
 export function Icon({ name }: { name: string }) {
   return (
@@ -9,30 +14,55 @@ export function Icon({ name }: { name: string }) {
     />
   );
 }
+type ButtonProps = ComponentPropsWithoutRef<"button">;
+
 export function Button({
-  children,
-  onClick,
   kind = "primary",
-  disabled = false,
   type = "button",
-}: {
-  children: ReactNode;
-  onClick?: () => void;
-  kind?: string;
-  disabled?: boolean;
-  type?: "button" | "submit";
-}) {
+  className = "",
+  ...props
+}: ButtonProps & { kind?: "primary" | "soft" | "white" | "danger" }) {
   return (
     <button
       type={type}
-      className={`btn btn-${kind}`}
-      onClick={onClick}
-      disabled={disabled}
+      className={`btn btn-${kind} ${className}`.trimEnd()}
+      {...props}
+    />
+  );
+}
+
+export function IconButton({
+  icon,
+  type = "button",
+  className = "",
+  ...props
+}: Omit<ButtonProps, "children"> & { icon: string; "aria-label": string }) {
+  return (
+    <button
+      type={type}
+      className={`icon-btn ${className}`.trimEnd()}
+      {...props}
     >
-      {children}
+      <Icon name={icon} />
     </button>
   );
 }
+
+export function SectionCard({
+  title,
+  children,
+}: {
+  title: string;
+  children?: ReactNode;
+}) {
+  return (
+    <section className="card section-card">
+      <h2>{title}</h2>
+      {children}
+    </section>
+  );
+}
+
 export function Heading({
   title,
   subtitle,
@@ -65,7 +95,7 @@ export function Empty({
         <Icon name="leaf" />
       </div>
       <h3>{title}</h3>
-      <p>{children}</p>
+      {children && <p>{children}</p>}
     </div>
   );
 }
@@ -155,40 +185,38 @@ export function Modal({
     </div>
   );
 }
-export function Field({
+export function FormField({
   label,
-  name,
-  defaultValue = "",
-  type = "text",
-  required = true,
-  min,
-  max,
-  step,
-  placeholder,
+  children,
 }: {
   label: string;
-  name: string;
-  defaultValue?: string | number;
-  type?: string;
-  required?: boolean;
-  min?: number | string;
-  max?: number | string;
-  step?: number;
-  placeholder?: string;
+  children: ReactNode;
 }) {
   return (
     <label className="field">
       <span>{label}</span>
+      {children}
+    </label>
+  );
+}
+
+export function Field({
+  label,
+  type = "text",
+  required = true,
+  value,
+  defaultValue = value === undefined ? "" : undefined,
+  ...props
+}: ComponentPropsWithoutRef<"input"> & { label: string }) {
+  return (
+    <FormField label={label}>
       <input
-        name={name}
-        defaultValue={defaultValue}
         type={type}
         required={required}
-        min={min}
-        max={max}
-        step={step}
-        placeholder={placeholder}
+        value={value}
+        defaultValue={defaultValue}
+        {...props}
       />
-    </label>
+    </FormField>
   );
 }

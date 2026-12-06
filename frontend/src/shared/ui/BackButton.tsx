@@ -1,9 +1,12 @@
-import { Icon } from "./components";
+import { IconButton } from "./components";
 
 export function BackButton({ onClick }: { onClick: () => void }) {
   return (
-    <button type="button" className="icon-btn back-button" aria-label="Назад" onClick={onClick}>
-      <Icon name="back" />
-    </button>
+    <IconButton
+      icon="back"
+      className="back-button"
+      aria-label="Назад"
+      onClick={onClick}
+    />
   );
 }
