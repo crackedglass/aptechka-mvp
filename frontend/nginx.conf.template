@@ -9,6 +9,30 @@ server {
     root /usr/share/nginx/html;
     index index.html;
 
+    location = /index.html {
+        add_header Cache-Control "no-cache";
+    }
+
+    location = /sw.js {
+        default_type text/javascript;
+        add_header Cache-Control "no-cache";
+        try_files $uri =404;
+    }
+
+    location = /manifest.webmanifest {
+        types { application/manifest+json webmanifest; }
+        add_header Cache-Control "no-cache";
+        try_files $uri =404;
+    }
+
+    location /icons/ {
+        try_files $uri =404;
+    }
+
+    location /assets/ {
+        try_files $uri =404;
+    }
+
     # PDF.js ships ES modules as .mjs; browsers refuse them without a JS MIME type.
     location ~ \.mjs$ {
         types {}
