@@ -1,0 +1,43 @@
+.tracking-app .pharmacy-inventory,
+.tracking-app .stock-overview-row,
+.tracking-app .user-profile,
+.tracking-app .course-card {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.tracking-app .pharmacy-item-header {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, max-content);
+}
+
+.tracking-app .pharmacy-total,
+.tracking-app .stock-overview-qty {
+  max-width: 10ch;
+}
+
+.tracking-app .pharmacy-item-header h2,
+.tracking-app .course-card h2,
+.care-notices h2 {
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.tracking-app .chat-thread {
+  margin-top: 16px;
+}
+
+.tracking-app .chat-sender,
+.tracking-app .chat-empty,
+.tracking-app .chat-msg:not(.own) .chat-time,
+.tracking-app .pharmacy-total small,
+.care-notices time {
+  color: var(--muted);
+}
+
+.care-notices {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}

@@ -1,6 +1,7 @@
 import { BrandLogo } from "../../../shared/ui/brand-logo";
 import { BackButton, Icon } from "../../../shared/ui";
 import type { Role } from "../api/tracking-api";
+import "./role-screens.css";
 
 export const roleOptions = [
   {
@@ -61,12 +62,16 @@ export function RolePicker({
         </span>
       </div>
       <div className="login-intro">
-        <p className="eyebrow">РЯДОМ, ДАЖЕ НА РАССТОЯНИИ</p>
-        <p>Выберите, какой экран открыть</p>
+        <h1 id="role-picker-title">Выберите, какой экран открыть</h1>
       </div>
-      <div className="account-list">
+      <div
+        className="account-list"
+        role="group"
+        aria-labelledby="role-picker-title"
+      >
         {roleOptions.map((option) => (
           <button
+            type="button"
             className={`account-card ${option.color}`}
             key={option.role}
             disabled={!name && option.role !== "MANAGER"}

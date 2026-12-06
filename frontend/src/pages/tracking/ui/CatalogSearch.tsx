@@ -1,6 +1,8 @@
 import catalogUrl from "../../../../public/catalog/medications.json?url";
 import { useEffect, useRef, useState } from "react";
 import { type CatalogProduct } from "../../../entities/medication-catalog";
+import { FormField } from "../../../shared/ui";
+import "./treatment.css";
 
 export function CatalogSearch({
   onSelect,
@@ -59,30 +61,37 @@ export function CatalogSearch({
 
   return (
     <>
-      <label className="tracking-form">
-        Поиск в каталоге
+      <FormField label="Поиск в каталоге">
         <input
           value={catalogQuery}
           onChange={(event) => setCatalogQuery(event.target.value)}
           placeholder="Название или действующее вещество"
         />
-      </label>
-      {catalogError && <p role="status">{catalogError}</p>}
+      </FormField>
+      {catalogError && (
+        <p className="catalog-error" role="status">
+          {catalogError}
+        </p>
+      )}
       {catalogProducts.length > 0 && (
-        <ul className="tracking-list">
+        <ul className="catalog-results">
           {catalogProducts.map((product) => (
             <li key={`${product.gtin}-${product.registration}`}>
               <button
                 type="button"
+                className="catalog-result"
                 onClick={() => {
                   onSelect(product);
                   setCatalogQuery("");
                   setCatalogProducts([]);
                 }}
               >
-                {product.name} · {product.strength} · {product.form}
+                <strong>
+                  {[product.name, product.strength].filter(Boolean).join(" · ")}
+                </strong>
+                <span>{product.form}</span>
+                <small>{product.manufacturer}</small>
               </button>
-              <small>{product.manufacturer}</small>
             </li>
           ))}
         </ul>

@@ -1,0 +1,65 @@
+.tracking-app .catalog-results {
+  list-style: none;
+  padding: 0;
+}
+
+.regular-plan .event-editor {
+  padding: 16px;
+}
+
+.event-editor .weekday-picker input {
+  accent-color: var(--green);
+}
+
+.event-editor .field,
+.event-editor .check-row,
+.medication-plan-intake .field,
+.medication-plan-intake .review-med {
+  margin: 0;
+}
+
+.medication-plan-intake legend {
+  padding-inline: 5px;
+  font-weight: 600;
+}
+
+.tracking-report .doctor-day-heading h2 {
+  font-size: 15px;
+}
+
+.tracking-report .segmented button:not(.active) {
+  color: var(--muted);
+}
+
+.tracking-report .doctor-dose-title strong {
+  font-size: 15px;
+}
+
+.tracking-report .doctor-dose-copy {
+  overflow-wrap: anywhere;
+}
+
+.tracking-report .doctor-dose-copy p,
+.tracking-report .doctor-dose > time,
+.tracking-report .doctor-stats span,
+.tracking-report .report-empty-day {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.tracking-report .doctor-status {
+  max-width: 100%;
+  margin-top: 6px;
+  padding: 3px 8px;
+  color: var(--muted);
+  font-size: 12px;
+  white-space: normal;
+}
+
+.tracking-report .doctor-status-taken {
+  color: var(--success);
+}
+
+.tracking-report .report-empty-day {
+  padding: 14px 16px;
+}

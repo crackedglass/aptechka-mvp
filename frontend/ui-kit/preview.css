@@ -1,0 +1,92 @@
+body {
+  background: var(--bg);
+}
+
+.kit-showcase {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: clamp(20px, 5vw, 56px) clamp(16px, 4vw, 40px);
+}
+
+.kit-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 28px;
+}
+
+.kit-heading h1 {
+  font-size: 24px;
+}
+
+.kit-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  align-items: start;
+  gap: 16px;
+}
+
+.kit-grid > .section-card {
+  height: 100%;
+  align-content: start;
+}
+
+.kit-buttons {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.kit-grid .field {
+  margin-bottom: 0;
+}
+
+.kit-palette {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.kit-palette li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.kit-palette li > span {
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+}
+
+.kit-palette code {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.kit-progress {
+  min-width: 0;
+  padding: 20px;
+}
+
+.kit-progress .today-progress {
+  margin-top: 12px;
+}
+
+.kit-code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 0 0 16px;
+  border-radius: var(--field-radius);
+  background: var(--bg);
+  padding: 14px;
+}

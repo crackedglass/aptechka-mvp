@@ -3,7 +3,8 @@ import { CatalogSearch } from "./CatalogSearch";
 import { useState } from "react";
 import type { CatalogProduct } from "../../../entities/medication-catalog";
 import type { Request } from "../api/tracking-api";
-import { Panel, type Run } from "./tracking-form";
+import { Button, FormField, Icon } from "../../../shared/ui";
+import { type Run } from "./tracking-form";
 
 type Draft = {
   name: string;
@@ -126,38 +127,37 @@ export function MedicationPlanIntake({
   }
 
   return (
-    <Panel title="Добавить лекарства в план">
+    <section className="stack medication-plan-intake">
+      <h3>Добавить лекарства в план</h3>
       <p>
         Найдите препарат в каталоге или внесите данные вручную. Проверьте схему
         приёма перед сохранением.
       </p>
       <CatalogSearch onSelect={addCatalogProduct} />
-      <button
-        type="button"
+      <Button
+        kind="soft"
         onClick={() => setDrafts((current) => [...current, blank()])}
       >
-        Добавить вручную
-      </button>
+        <Icon name="plus" /> Добавить вручную
+      </Button>
       {drafts.length > 0 && (
         <>
-          <label className="tracking-form">
-            Название назначения
+          <FormField label="Название назначения">
             <input
               value={title}
               onChange={(event) => setTitle(event.target.value)}
             />
-          </label>
-          <label className="tracking-form">
-            Начало курса
+          </FormField>
+          <FormField label="Начало курса">
             <input
               type="date"
               value={start}
               onChange={(event) => setStart(event.target.value)}
               required
             />
-          </label>
+          </FormField>
           {drafts.map((draft, index) => (
-            <fieldset className="tracking-form" key={index}>
+            <fieldset className="review-med stack" key={index}>
               <legend>Препарат {index + 1}</legend>
               {(
                 [
@@ -171,8 +171,9 @@ export function MedicationPlanIntake({
                   "note",
                 ] as const
               ).map((field) => (
-                <label key={field}>
-                  {
+                <FormField
+                  key={field}
+                  label={
                     {
                       name: "Название",
                       strength: "Дозировка",
@@ -184,6 +185,7 @@ export function MedicationPlanIntake({
                       note: "Примечание",
                     }[field]
                   }
+                >
                   {field === "note" ? (
                     <textarea
                       value={draft[field]}
@@ -211,21 +213,19 @@ export function MedicationPlanIntake({
                       }
                     />
                   )}
-                </label>
+                </FormField>
               ))}
-              <button
-                type="button"
+              <Button
+                kind="white"
                 onClick={() =>
                   setDrafts((current) => current.filter((_, i) => i !== index))
                 }
               >
-                Убрать препарат
-              </button>
+                <Icon name="trash" /> Убрать препарат
+              </Button>
             </fieldset>
           ))}
-          <button type="button" onClick={save}>
-            Проверил(а), сохранить планы
-          </button>
+          <Button onClick={save}>Проверил(а), сохранить планы</Button>
         </>
       )}
       {error && (
@@ -233,6 +233,6 @@ export function MedicationPlanIntake({
           {error}
         </p>
       )}
-    </Panel>
+    </section>
   );
 }

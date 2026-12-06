@@ -1,8 +1,21 @@
+import { BrandLogo } from "../../../shared/ui/brand-logo";
 import { RolePicker, roleOptions } from "./RolePicker";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { isMonitoringView, patientMonitoringEnabled } from "../../../shared/config/patient-monitoring";
-import { BrandLogo } from "../../../shared/ui/brand-logo";
-import { BackButton, Heading, Icon } from "../../../shared/ui";
+import {
+  isMonitoringView,
+  patientMonitoringEnabled,
+} from "../../../shared/config/patient-monitoring";
+import {
+  AppHeader,
+  BackButton,
+  BottomNavigation,
+  Button,
+  Field,
+  FormField,
+  SectionCard,
+  Heading,
+  IconButton,
+} from "../../../shared/ui";
 import { dateObj, iso } from "../../../shared/lib/calendar-date";
 import {
   trackingClient,
@@ -10,7 +23,7 @@ import {
   type Profile,
   type Role,
 } from "../api/tracking-api";
-import { fields, Panel, ReadProblem, roles, type Run } from "./tracking-form";
+import { fields, ReadProblem, roles, type Run } from "./tracking-form";
 import TrackingPatient from "./TrackingPatient";
 import { useTrackingRead } from "../model/tracking-read";
 import "./tracking.css";
@@ -65,7 +78,8 @@ export default function TrackingApp() {
     view === "plan" || view === "event" ? params.get("patient") : null;
   const dateParam = params.get("date") ?? "";
   const routeDate =
-    /^\d{4}-\d{2}-\d{2}$/.test(dateParam) && iso(dateObj(dateParam)) === dateParam
+    /^\d{4}-\d{2}-\d{2}$/.test(dateParam) &&
+    iso(dateObj(dateParam)) === dateParam
       ? dateParam
       : "";
   const eventId = view === "event" ? params.get("id") : null;
@@ -90,7 +104,9 @@ export default function TrackingApp() {
   const profile =
     view === "event"
       ? routeProfile
-      : routeProfile ?? profiles?.find((item) => item.id === selected) ?? profiles?.[0];
+      : (routeProfile ??
+        profiles?.find((item) => item.id === selected) ??
+        profiles?.[0]);
   const displayRole =
     profile?.role === "MANAGER" && layout?.id === profile.id
       ? layout.role
@@ -121,8 +137,12 @@ export default function TrackingApp() {
     if (profile && routeDate && (view === "plan" || view === "event")) {
       calendarDates.current.set(profile.id, routeDate);
     }
-    const savedDate = next === "plan" && profile ? calendarDates.current.get(profile.id) : "";
-    const target = viewHash(next, params ?? (savedDate ? { date: savedDate } : undefined));
+    const savedDate =
+      next === "plan" && profile ? calendarDates.current.get(profile.id) : "";
+    const target = viewHash(
+      next,
+      params ?? (savedDate ? { date: savedDate } : undefined),
+    );
     if (window.location.hash === target) return;
     if (routeProfile) setSelected(routeProfile.id);
     window.history.pushState({ trackingNavigation: true }, "", target);
@@ -144,7 +164,11 @@ export default function TrackingApp() {
   function openEvent(id: string, date: string) {
     if (!profile) return;
     const calendar = { patient: profile.id, date };
-    window.history.replaceState(window.history.state, "", viewHash("plan", calendar));
+    window.history.replaceState(
+      window.history.state,
+      "",
+      viewHash("plan", calendar),
+    );
     navigate("event", { ...calendar, id });
   }
 
@@ -154,7 +178,11 @@ export default function TrackingApp() {
       return;
     }
     const parent =
-      activeView === "camera" ? "devices" : activeView === "event" ? "plan" : "home";
+      activeView === "camera"
+        ? "devices"
+        : activeView === "event"
+          ? "plan"
+          : "home";
     const calendar =
       activeView === "event" && profile && routeDate
         ? { patient: profile.id, date: routeDate }
@@ -225,54 +253,43 @@ export default function TrackingApp() {
 
   return (
     <div className="app tracking-app">
-      <header id="header">
-        <div className="between">
-          <a className="brand" href="#home">
-            <BrandLogo />
-          </a>
-          <div className="header-account-actions">
-            {displayRole === "MANAGER" && (
-              <button
-                className="icon-btn"
-                aria-label="Уведомления"
-                onClick={() => navigate("inbox")}
-              >
-                <Icon name="bell" />
-              </button>
-            )}
-            {profile?.role === "MANAGER" && (
-              <button
-                className="icon-btn"
-                aria-label="Выбрать экран"
-                disabled={busy}
-                onClick={() => setChoosingRole(true)}
-              >
-                <Icon name="users" />
-              </button>
-            )}
-            {accountName && (
-              <button
-                type="button"
-                className="profile-btn"
-                aria-label={`Открыть профиль: ${accountName}`}
-                aria-current={activeView === "profile" ? "page" : undefined}
-                title={accountName}
-                onClick={() => navigate("profile")}
-              >
-                <span className="avatar" aria-hidden="true">
-                  {accountName
-                    .trim()
-                    .split(/\s+/)
-                    .slice(0, 2)
-                    .map((part) => part[0])
-                    .join("")
-                    .toLocaleUpperCase("ru")}
-                </span>
-              </button>
-            )}
-          </div>
-        </div>
-      </header>
+      <AppHeader homeHref="#home" brand={<BrandLogo />}>
+        {displayRole === "MANAGER" && (
+          <IconButton
+            icon="bell"
+            aria-label="Уведомления"
+            onClick={() => navigate("inbox")}
+          />
+        )}
+        {profile?.role === "MANAGER" && (
+          <IconButton
+            icon="users"
+            aria-label="Выбрать экран"
+            disabled={busy}
+            onClick={() => setChoosingRole(true)}
+          />
+        )}
+        {accountName && (
+          <button
+            type="button"
+            className="profile-btn"
+            aria-label={`Открыть профиль: ${accountName}`}
+            aria-current={activeView === "profile" ? "page" : undefined}
+            title={accountName}
+            onClick={() => navigate("profile")}
+          >
+            <span className="avatar" aria-hidden="true">
+              {accountName
+                .trim()
+                .split(/\s+/)
+                .slice(0, 2)
+                .map((part) => part[0])
+                .join("")
+                .toLocaleUpperCase("ru")}
+            </span>
+          </button>
+        )}
+      </AppHeader>
       <main id="main" ref={main} tabIndex={-1}>
         {preview && (
           <p className="tracking-preview-note">
@@ -301,8 +318,7 @@ export default function TrackingApp() {
               <BackButton onClick={() => setCreating(false)} />
             )}
             {profiles.length > 1 && activeView !== "event" && (
-              <label className="tracking-picker">
-                Подопечный
+              <FormField label="Подопечный">
                 <select
                   value={profile?.id}
                   onChange={(event) => {
@@ -313,7 +329,10 @@ export default function TrackingApp() {
                       window.history.replaceState(
                         window.history.state,
                         "",
-                        viewHash("plan", routeDate ? { date: routeDate } : undefined),
+                        viewHash(
+                          "plan",
+                          routeDate ? { date: routeDate } : undefined,
+                        ),
                       );
                       updateView();
                     }
@@ -325,7 +344,7 @@ export default function TrackingApp() {
                     </option>
                   ))}
                 </select>
-              </label>
+              </FormField>
             )}
             {activeView === "event" && (!profile || !routeDate || !eventId) ? (
               <Heading title="Событие недоступно" />
@@ -351,7 +370,7 @@ export default function TrackingApp() {
                 <Heading
                   title={activeView === "profile" ? "Профиль" : "Обзор"}
                 />
-                <Panel title="Создать профиль подопечного">
+                <SectionCard title="Создать профиль подопечного">
                   <p>
                     Добавьте профиль, чтобы составить план лекарств и процедур.
                   </p>
@@ -371,48 +390,32 @@ export default function TrackingApp() {
                       });
                     }}
                   >
-                    <label>
-                      Имя подопечного
-                      <input name="name" maxLength={100} required />
-                    </label>
-                    <label>
-                      Часовой пояс IANA
-                      <input
-                        name="zone"
-                        defaultValue={
-                          Intl.DateTimeFormat().resolvedOptions().timeZone
-                        }
-                        required
-                      />
-                    </label>
-                    <button>Создать профиль</button>
+                    <Field
+                      label="Имя подопечного"
+                      name="name"
+                      maxLength={100}
+                    />
+                    <Field
+                      label="Часовой пояс IANA"
+                      name="zone"
+                      defaultValue={
+                        Intl.DateTimeFormat().resolvedOptions().timeZone
+                      }
+                    />
+                    <Button type="submit">Создать профиль</Button>
                   </form>
-                </Panel>
+                </SectionCard>
               </>
             )}
           </fieldset>
         )}
       </main>
       {showNavbar && (
-        <nav id="nav" aria-label="Основная навигация">
-          {tabs.map(({ id, label, icon }) => {
-            const active =
-              activeView === id || (id === "home" && activeView === "today");
-            return (
-              <button
-                key={id}
-                type="button"
-                className={active ? "active" : ""}
-                aria-label={label}
-                aria-current={active ? "page" : undefined}
-                onClick={() => navigate(id)}
-              >
-                <Icon name={icon} />
-                <span>{label}</span>
-              </button>
-            );
-          })}
-        </nav>
+        <BottomNavigation
+          items={tabs}
+          activeId={activeView === "today" ? "home" : activeView}
+          onSelect={navigate}
+        />
       )}
     </div>
   );
