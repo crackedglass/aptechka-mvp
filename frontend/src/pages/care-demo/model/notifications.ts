@@ -30,9 +30,9 @@ export function unreadNotificationCount(state: State): number {
   return careNotifications(state).filter((item) => !item.demo && !isNotificationRead(state, item)).length;
 }
 
-export function markNotificationsRead(state: State, ids: string[]): void {
+export function markNotificationsRead(state: State, ids: string[], monitoringEnabled = false): void {
   const selected = new Set(ids);
-  const visible = careNotifications(state).filter((item) => selected.has(item.id));
+  const visible = careNotifications(state, monitoringEnabled).filter((item) => selected.has(item.id));
   if (!visible.length) return;
   state.notificationReads ??= {};
   const receipts = state.notificationReads[state.role] ??= {};
@@ -40,7 +40,7 @@ export function markNotificationsRead(state: State, ids: string[]): void {
 }
 
 /** Derived from current care data; demo integrations never count as alerts. */
-export function careNotifications(state: State): CareNotification[] {
+export function careNotifications(state: State, monitoringEnabled = false): CareNotification[] {
   if (state.role === "senior") return [];
   const doses: CareNotification[] = signals(state).map((event) => {
     const explicitSkip = event.log?.status === "skipped";
@@ -69,15 +69,16 @@ export function careNotifications(state: State): CareNotification[] {
     detail: `На оставшийся курс до ${fmt(need.end)} нужно ${need.needed} ${need.med.unit} Учтено пригодного запаса: ${need.qty} ${need.med.unit} После пополнения потребность пересчитается.`,
     action: "stock",
   }));
+  const showMonitoring = monitoringEnabled && state.role === "anna";
   return [
     ...doses,
-    ...(state.role === "anna" ? demoCalls(state).slice(0, 2).map(call => ({
+    ...(showMonitoring ? demoCalls(state).slice(0, 2).map(call => ({
       id: `demo:${call.id}`, kind: "patient" as const, title: call.status === "missed" ? "Пациент не ответил на звонок" : "Самочувствие после звонка",
       text: call.summary, source: "Мониторинг · пример звонка", time: call.at, demo: true,
       action: "devices" as const, callId: call.id,
     })) : []),
     ...stock,
-    ...(state.role === "anna" ? [{
+    ...(showMonitoring ? [{
       id: "demo:health-monitoring",
       kind: "health" as const,
       title: "Сигнал мониторинга здоровья",

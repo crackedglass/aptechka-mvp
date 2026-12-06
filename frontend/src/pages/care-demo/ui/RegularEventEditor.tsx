@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Button, Empty, Heading, Icon } from "../../../shared/ui";
+import { BackButton, Button, Empty, Heading, Icon } from "../../../shared/ui";
 import { addDays, fmt } from "../model/family-care";
 import { regularEventDetails } from "../model/regular-event-editor";
 import { MEAL_LABELS, WEEKDAYS } from "../model/schedule";
@@ -46,11 +46,9 @@ export function RegularEventEditor({
   if (!details)
     return (
       <>
+        <BackButton onClick={onBack} />
         <Heading title="Событие недоступно" />
         <Empty title="Событие удалено или нет доступа" />
-        <Button kind="white" onClick={onBack}>
-          К регулярным событиям
-        </Button>
       </>
     );
 
@@ -78,14 +76,7 @@ export function RegularEventEditor({
 
   return (
     <div className="event-editor stack">
-      <button
-        type="button"
-        className="text-link event-editor-back"
-        onClick={onBack}
-      >
-        <Icon name="back" />
-        Регулярные события
-      </button>
+      <BackButton onClick={onBack} />
       <Heading
         title="Редактирование события"
       />

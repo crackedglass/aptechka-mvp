@@ -22,11 +22,14 @@ test("Patient has neither notifications nor demo cards, even with missed doses a
 
 test("Only the manager gets call examples and monitoring previews", () => {
   const s = setup(); s.role = "anna";
-  const demos = careNotifications(s).filter(item => item.demo);
+  const demos = careNotifications(s, true).filter(item => item.demo);
+  assert.deepEqual(careNotifications(s), careNotifications(s, true).filter(item => !item.demo));
+  markNotificationsRead(s, demos.map((item) => item.id));
+  assert.ok(demos.every((item) => !isNotificationRead(s, item)));
   assert.deepEqual(demos.map(item => item.kind), ["patient", "patient", "health"]);
   assert.ok(demos.slice(0, 2).every(item => item.action === "devices" && item.callId));
   s.role = "elena";
-  assert.ok(!careNotifications(s).some(item => item.kind === "patient" || item.kind === "health"));
+  assert.ok(!careNotifications(s, true).some(item => item.kind === "patient" || item.kind === "health"));
 });
 
 test("Caregiver's reported skip keeps its author and reason and vanishes after resolution", () => {
@@ -118,7 +121,7 @@ test("A changed shortage becomes unread again, while unchanged cards remain read
 test("Demo reads never affect the badge; patient and unknown IDs cannot create receipts", () => {
   const s = setup();
   const count = unreadNotificationCount(s);
-  markNotificationsRead(s, careNotifications(s).filter((n) => n.demo).map((n) => n.id));
+  markNotificationsRead(s, careNotifications(s, true).filter((n) => n.demo).map((n) => n.id), true);
   assert.equal(unreadNotificationCount(s), count);
   const before = JSON.stringify(s.notificationReads);
   markNotificationsRead(s, ["not-visible"]);

@@ -1,4 +1,5 @@
 import { CameraRecording } from "./CameraRecording";
+import { isMonitoringView, patientMonitoringEnabled } from "../../../shared/config/patient-monitoring";
 import { PatientCondition, PatientMonitoring } from "./PatientMonitoring";
 import { saveCallSchedule } from "../model/monitoring";
 import { MedicationInfo } from "./MedicationInfo";
@@ -52,7 +53,7 @@ import type {
   Stock,
   View,
 } from "../model/care-records";
-import { Button, Empty, Field, Heading, Icon, Modal } from "../../../shared/ui";
+import { BackButton, Button, Empty, Field, Heading, Icon, Modal } from "../../../shared/ui";
 import { Login } from "./Login";
 import { DoctorReport } from "./DoctorReport";
 import { PatientDrum } from "./PatientDrum";
@@ -132,7 +133,10 @@ const allViews: View[] = [
 function getView(): View {
   if (location.hash.startsWith("#edit-event/")) return "edit-event";
   const v = location.hash.slice(1) as View;
-  return allViews.includes(v) ? v : "home";
+  return allViews.includes(v) ? availableView(v) : "home";
+}
+function availableView(view: View): View {
+  return !patientMonitoringEnabled && isMonitoringView(view) ? "home" : view;
 }
 export default function App() {
   const [state, setState] = useState(loadState),
@@ -201,7 +205,8 @@ export default function App() {
           : `Аптечка — ${accounts.find((a) => a.id === account)?.role}`
       : "Аптечка — выбор аккаунта";
   }, [account, view]);
-  const navigate = (v: View) => {
+  const navigate = (next: View) => {
+    const v = availableView(next);
     close();
     setView(v);
     location.hash =
@@ -403,35 +408,29 @@ export default function App() {
       />
     ) : (
       <>
+        <BackButton onClick={backToRegular} />
         <Empty title="Событие не найдено" />
-        <Button kind="white" onClick={backToRegular}>
-          К регулярным событиям
-        </Button>
       </>
     );
   } else if (view === "today" && owner) {
     content = (
-      <>
-        <button className="text-link" onClick={() => navigate("home")}>
-          <Icon name="back" />На главную
-        </button>
-        <CaregiverHome
-          state={state}
-          events={ev}
-          scheduledEvents={planEventsForDate(state, state.day).filter(event => !event.demo)}
-          onOpenPlanEvent={event => setDialog({
-            type: event.kind === "procedure" ? "procedure-event" : "sber-appointment",
-            event,
-          })}
-          onOpenEvent={event => setDialog({ type: "event", event })}
-          onCompleteCare={id => change(next => { completeCareTask(next, id); })}
-        />
-      </>
+      <CaregiverHome
+        showHeading
+        state={state}
+        events={ev}
+        scheduledEvents={planEventsForDate(state, state.day).filter(event => !event.demo)}
+        onOpenPlanEvent={event => setDialog({
+          type: event.kind === "procedure" ? "procedure-event" : "sber-appointment",
+          event,
+        })}
+        onOpenEvent={event => setDialog({ type: "event", event })}
+        onCompleteCare={id => change(next => { completeCareTask(next, id); })}
+      />
     );
   } else if (view === "camera") {
     content = owner ? <CameraRecording onClose={() => navigate("devices")} /> : <Empty title="Камера доступна менеджеру лечения" />;
   } else if (view === "devices") {
-    content = owner ? <PatientMonitoring onCamera={() => navigate("camera")} state={state} onBack={() => navigate("home")} onSave={schedule => { const next = structuredClone(state); if (!saveCallSchedule(next, schedule)) return false; setState(next); return true; }} /> : <Empty title="Мониторинг доступен менеджеру лечения">Вернитесь на главный экран.</Empty>;
+    content = owner ? <PatientMonitoring onCamera={() => navigate("camera")} state={state} onSave={schedule => { const next = structuredClone(state); if (!saveCallSchedule(next, schedule)) return false; setState(next); return true; }} /> : <Empty title="Мониторинг доступен менеджеру лечения">Вернитесь на главный экран.</Empty>;
   } else if (view === "doctor") {
     content = <DoctorReport state={state} onBack={() => navigate("home")} />;
   } else if (account === "senior") {
@@ -487,7 +486,6 @@ export default function App() {
     );
   } else if (view === "home" && account === "elena")
     content = (
-      <>
       <CaregiverHome
         state={state}
         events={ev}
@@ -498,13 +496,13 @@ export default function App() {
           })
         }
       />
-      <StockSummary state={state} onOpen={() => navigate("stock")} />
-      </>
     );
   else if (view === "home" && owner)
     content = (
       <>
-        <PatientCondition state={state} onOpen={() => navigate("devices")} />
+        {patientMonitoringEnabled && (
+          <PatientCondition state={state} onOpen={() => navigate("devices")} />
+        )}
         <TodayProgress state={state} onOpen={() => navigate("today")} />
         <StockSummary state={state} onOpen={() => navigate("stock")} />
       </>
@@ -512,9 +510,6 @@ export default function App() {
   else if (view === "home")
     content = (
       <>
-        <Heading
-          title="Забота о Нине Петровне"
-        />
         {sg.length ? (
           alert(sg[0])
         ) : (
@@ -590,7 +585,7 @@ export default function App() {
             </div>
           ))}
         </div>
-        {!owner && (
+        {patientMonitoringEnabled && !owner && (
           <button
             className="future-card space"
             onClick={() => navigate("devices")}
@@ -619,20 +614,17 @@ export default function App() {
       ];
     content = (
       <>
-        <Heading
-          title="План лечения"
-          action={
-            owner ? (
-              <button
-                className="icon-btn"
-                aria-label="Добавить событие"
-                onClick={() => setDialog({ type: "add-plan-event" })}
-              >
-                <Icon name="plus" />
-              </button>
-            ) : undefined
-          }
-        />
+        {owner && (
+          <div className="page-actions">
+            <button
+              className="icon-btn"
+              aria-label="Добавить событие"
+              onClick={() => setDialog({ type: "add-plan-event" })}
+            >
+              <Icon name="plus" />
+            </button>
+          </div>
+        )}
         {!caregiver && (
           <div
             className="segmented plan-sections"
@@ -1722,6 +1714,10 @@ export default function App() {
     about: "Об Аптечке",
     end: "Завершить курс?",
   };
+  const showOverviewBack =
+    (account !== "senior" && ["today", "courses", "history"].includes(view)) ||
+    view === "devices" ||
+    (view === "camera" && !owner);
   return (
     <>
       <div
@@ -1763,7 +1759,7 @@ export default function App() {
               </span>
             </button>
             <NotificationCenter state={state} onNavigate={navigate}
-              onRead={(ids) => change((s) => markNotificationsRead(s, ids))} />
+              onRead={(ids) => change((s) => markNotificationsRead(s, ids, patientMonitoringEnabled))} />
             <button
               className="text-link demo-clock"
               aria-label={`Управление демо, ${hm(state.clock)}`}
@@ -1776,6 +1772,11 @@ export default function App() {
           </div>
         </header>
         <main id="main">
+          {showOverviewBack && (
+            <div className="view-back">
+              <BackButton onClick={() => navigate("home")} />
+            </div>
+          )}
           {content}
         </main>
         {account !== "senior" && (

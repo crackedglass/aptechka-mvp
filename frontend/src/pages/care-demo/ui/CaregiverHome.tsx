@@ -5,6 +5,7 @@ import { SwipeToConfirm } from "./SwipeToConfirm";
 import type { CareTask, DoseEvent, PlanEvent, State } from "../model/care-records";
 
 interface Props {
+  showHeading?: boolean;
   state: State;
   events: DoseEvent[];
   onOpenEvent: (e: DoseEvent) => void;
@@ -23,6 +24,7 @@ export function CaregiverHome({
   events,
   onOpenEvent,
   scheduledEvents = [],
+  showHeading = false,
   onOpenPlanEvent,
   onCompleteCare,
 }: Props) {
@@ -61,9 +63,7 @@ export function CaregiverHome({
 
   return (
     <>
-      <Heading
-        title="Задачи на сегодня"
-      />
+      {showHeading && <Heading title="План лечения на сегодня" />}
 
       <section className="todo-hero">
         <div className="todo-hero-copy">
@@ -71,13 +71,11 @@ export function CaregiverHome({
             {doneCount} из {total} выполнено
           </span>
           <p>
-            {doneCount === total
-              ? "Все приёмы и задачи на сегодня отмечены."
+            {!total
+              ? "На сегодня ничего не запланировано."
               : upcoming
-                ? `Ближайшее — ${upcoming.time}. Осталось ${total - doneCount} ${
-                    total - doneCount === 1 ? "задача" : "задачи"
-                  }.`
-                : "Проверьте оставшиеся задачи дня."}
+                ? `Следующее по плану в ${upcoming.time}.`
+                : "План на сегодня выполнен."}
           </p>
         </div>
         <div
@@ -91,7 +89,7 @@ export function CaregiverHome({
         </div>
       </section>
 
-      <div className="todo-list" aria-label="Список задач на сегодня">
+      <div className="todo-list" aria-label="План лечения на сегодня">
         {items.map((item) => {
           const done = isDone(item);
           const missed =

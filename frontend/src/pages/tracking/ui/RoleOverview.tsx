@@ -24,7 +24,7 @@ export function TaskChecklist({
     <>
       <section className="todo-hero">
         <div className="todo-hero-copy">
-          <h2>Задачи на сегодня</h2>
+          <h2>План лечения на сегодня</h2>
           <span className="todo-hero-count">
             {done} из {tasks.length} выполнено
           </span>
@@ -39,7 +39,7 @@ export function TaskChecklist({
         </div>
       </section>
       <div className="todo-list">
-        {!tasks.length && <p>На сегодня событий нет.</p>}
+        {!tasks.length && <p>На сегодня ничего не запланировано.</p>}
         {tasks.map((item) => (
           <button
             key={item.id}
@@ -160,7 +160,9 @@ export function PatientSchedule({
         <section className="drum-finished">
           <Icon name="check" />
           <h2>
-            {scheduled.length ? "На сегодня всё!" : "На сегодня событий нет"}
+            {scheduled.length
+              ? "План на сегодня выполнен"
+              : "На сегодня ничего не запланировано"}
           </h2>
         </section>
       )}

@@ -4,6 +4,11 @@
   --tracking-border: #dce5e9;
 }
 
+.role-picker-back {
+  align-self: stretch;
+  margin-block-end: 12px;
+}
+
 .tracking-app #main:focus {
   outline: none;
 }
@@ -182,6 +187,21 @@
   font-size: 16px;
 }
 
+.tracking-event-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tracking-event-footer button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+}
+
 .tracking-task-head p {
   color: var(--tracking-muted);
   font-size: 12px;
@@ -211,6 +231,11 @@
 .tracking-status[data-status="COMPLETED"] {
   background: #e4efe8;
   color: var(--tracking-success);
+}
+
+.tracking-status[data-status="CANCELLED"] {
+  background: #edf0f2;
+  color: var(--tracking-muted);
 }
 
 .tracking-status[data-status="OVERDUE"],
@@ -253,14 +278,6 @@
   border-radius: 20px;
   background: #eaf2ef;
   text-align: left;
-}
-.tracking-app .back-link {
-  display: inline-flex;
-  align-items: center;
-  justify-self: start;
-  gap: 6px;
-  color: var(--green);
-  min-height: 40px;
 }
 .tracking-app .report-entry {
   border-top: 1px solid var(--tracking-border);
@@ -305,3 +322,15 @@
 }
 .account-card:disabled { opacity: .65; }
 .tracking-app .regular-event-summary { width: 100%; }
+.tracking-app .regular-event-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+}
+.tracking-app .regular-event-delete {
+  color: #a66856;
+}
+.tracking-app .regular-event-card > .tracking-preview {
+  grid-column: 1 / -1;
+}

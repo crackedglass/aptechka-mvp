@@ -2,6 +2,7 @@ import { CareChat, HouseholdStock } from "./Household";
 import { TaskChecklist, PatientSchedule } from "./RoleOverview";
 import { TrackingReport } from "./TrackingReport";
 import { useCallback, useState, type FormEvent } from "react";
+import { patientMonitoringEnabled } from "../../../shared/config/patient-monitoring";
 import { Heading, Icon, Modal } from "../../../shared/ui";
 import { addDays, dateObj, fmt } from "../../../shared/lib/calendar-date";
 import { ProgressCard } from "../../../shared/ui";
@@ -46,35 +47,45 @@ type Refresh = () => Promise<void>;
 export default function TrackingPatient({
   account,
   preview,
+  demoCaregiverRun,
   profile,
   view,
+  routeDate,
+  eventId,
+  onSelectCalendarDate,
+  onOpenEvent,
   navigate,
   request,
   run,
   refreshProfiles,
 }: {
   preview: boolean;
+  demoCaregiverRun?: Run;
   account: Account;
   profile: Profile;
   view: View;
-  navigate: (view: View) => void;
+  routeDate: string;
+  eventId: string | null;
+  onSelectCalendarDate: (date: string) => void;
+  onOpenEvent: (id: string, date: string) => void;
+  navigate: (view: View, params?: Record<string, string>) => void;
   request: Request;
   run: Run;
   refreshProfiles: () => Promise<void>;
 }) {
   const [taskId, setTaskId] = useState("");
   const closeTask = useCallback(() => setTaskId(""), []);
-  const [date, setDate] = useState("");
   const [section, setSection] = useState<"calendar" | "regular">("calendar");
   const [inviteToken, setInviteToken] = useState("");
   const root = `/tracking/patients/${profile.id}`;
   const manager = profile.role === "MANAGER";
   const regular = manager && view === "plan" && section === "regular";
   const calendar = view === "plan" && !regular;
+  const dayDate = calendar || view === "event" ? routeDate : "";
   const day = useTrackingRead<Day>(
     request,
-    ["home", "today", "plan"].includes(view)
-      ? `${root}/day${calendar && date ? `?date=${encodeURIComponent(date)}` : ""}`
+    ["home", "today", "plan", "event"].includes(view)
+      ? `${root}/day${dayDate ? `?date=${encodeURIComponent(dayDate)}` : ""}`
       : null,
   );
   const plans = useTrackingRead<Plan[]>(
@@ -104,65 +115,25 @@ export default function TrackingPatient({
       invitations.refresh(),
     ]);
   };
-  const calendarDate = date || day.data?.today || day.latestData?.today;
+  const calendarDate = routeDate || day.data?.today || day.latestData?.today;
 
   function goTo(slot: { day: string }) {
-    setDate(slot.day);
     setSection("calendar");
-    navigate("plan");
+    navigate("plan", { date: slot.day });
   }
 
   const scheduled = day.data?.occurrences.filter(
     (item) => item.status !== "CANCELLED",
   );
-  const dayList = day.data && (
-    <div className="tracking-list">
-      {day.data.occurrences.length === 0 && (
-        <Panel title="На этот день ничего не запланировано">
-          {manager && (
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={() => {
-                setSection("regular");
-                navigate("plan");
-              }}
-            >
-              Перейти к регулярным событиям
-            </button>
-          )}
-        </Panel>
-      )}
-      {day.data.occurrences.map((item) => (
-        <Task
-          preview={preview}
-          key={item.id}
-          item={item}
-          account={account}
-          profile={profile}
-          request={request}
-          root={root}
-          run={run}
-          refresh={refresh}
-        />
-      ))}
-    </div>
-  );
+  const openedEvent = view === "event"
+    ? day.data?.occurrences.find((item) => item.id === eventId)
+    : undefined;
 
   return (
     <>
-      {view !== "home" && (
-        <button
-          className="back-link"
-          type="button"
-          onClick={() => navigate("home")}
-        >
-          <Icon name="back" /> На главную
-        </button>
-      )}
       {view === "home" && (
         <>
-          {manager && (
+          {manager && patientMonitoringEnabled && (
             <button
               className="condition-card"
               onClick={() => navigate("devices")}
@@ -178,7 +149,7 @@ export default function TrackingPatient({
               </span>
             </button>
           )}
-          <ReadStatus read={day} label="Загружаем события на сегодня…" />
+          <ReadStatus read={day} label="Загружаем план на сегодня…" />
           {day.data &&
             scheduled &&
             (manager ? (
@@ -204,7 +175,7 @@ export default function TrackingPatient({
                 openDay={() => navigate("today")}
               />
             ))}
-          {profile.role !== "PATIENT" && (
+          {manager && (
             <HouseholdStock
               {...{ profile, request, run }}
               open={() => navigate("stock")}
@@ -215,7 +186,7 @@ export default function TrackingPatient({
               className="btn btn-primary"
               onClick={() => navigate("today")}
             >
-              Все события на сегодня
+              Посмотреть план на сегодня
             </button>
           )}
           {profile.role !== "CAREGIVER" && (
@@ -246,7 +217,7 @@ export default function TrackingPatient({
       )}
       {view === "today" && (
         <>
-          <ReadStatus read={day} label="Загружаем чеклист…" />
+          <ReadStatus read={day} label="Загружаем план на сегодня…" />
           {day.data && <TaskChecklist day={day.data} select={setTaskId} />}
         </>
       )}
@@ -264,7 +235,11 @@ export default function TrackingPatient({
           ))}
       {view === "stock" && <HouseholdStock {...{ profile, request, run }} />}
       {view === "chat" && (
-        <CareChat preview={preview} {...{ account, profile, request, run }} />
+        <CareChat
+          preview={preview}
+          demoCaregiverRun={demoCaregiverRun}
+          {...{ account, profile, request, run }}
+        />
       )}
       {(view === "doctor" || view === "history") && (
         <TrackingReport
@@ -319,9 +294,25 @@ export default function TrackingPatient({
           </Panel>
         </>
       )}
+      {view === "event" && (
+        <>
+          <ReadStatus read={day} label="Загружаем событие…" />
+          {openedEvent ? (
+            <Task
+              key={openedEvent.id}
+              item={openedEvent}
+              standalone
+              {...{ preview, account, profile, request, root, run, refresh }}
+            />
+          ) : day.data && (
+            <Panel title="Событие недоступно">
+              <p>В календаре на {fmt(routeDate)} этого события больше нет.</p>
+            </Panel>
+          )}
+        </>
+      )}
       {view === "plan" && (
         <>
-          <Heading title="План лечения" subtitle={profile.name} />
           {manager && (
             <div
               className="segmented plan-sections"
@@ -351,10 +342,42 @@ export default function TrackingPatient({
             <TrackingCalendar
               date={calendarDate}
               zone={profile.zone}
-              selectDate={setDate}
+              selectDate={onSelectCalendarDate}
             />
           )}
-          {calendar && dayList}
+          {calendar && day.data && (
+            day.data.occurrences.length ? (
+              <div className="tracking-list">
+                {day.data.occurrences.map((item) => (
+                  <article className="tracking-task" key={item.id}>
+                    <OccurrenceHeading item={item} />
+                    <div className="tracking-event-footer">
+                      <OccurrenceStatus status={item.status} />
+                      <button
+                        type="button"
+                        aria-label={`Открыть ${item.instruction.title}, ${item.slot.time.slice(0, 5)}`}
+                        onClick={() => onOpenEvent(item.id, item.slot.day)}
+                      >
+                        Открыть <Icon name="arrow" />
+                      </button>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            ) : (
+              <Panel title="На этот день ничего не запланировано">
+                {manager && (
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={() => setSection("regular")}
+                  >
+                    Перейти к регулярным событиям
+                  </button>
+                )}
+              </Panel>
+            )
+          )}
           {regular && (
             <>
               <ReadStatus read={plans} label="Загружаем регулярные события…" />
@@ -658,9 +681,42 @@ function TrackingCalendar({
   );
 }
 
+function OccurrenceHeading({
+  item,
+  standalone = false,
+}: {
+  item: Occurrence;
+  standalone?: boolean;
+}) {
+  const Title = standalone ? "h1" : "h3";
+  return (
+    <div className="tracking-task-head">
+      <span className="tracking-task-icon">
+        <Icon name={item.instruction.kind === "MEDICATION" ? "pill" : "activity"} />
+      </span>
+      <div>
+        <p>
+          <time dateTime={item.slot.scheduled}>
+            {standalone && `${fmt(item.slot.day)}, `}
+            {item.slot.time.slice(0, 5)}
+          </time>
+          {" · "}
+          {item.instruction.kind === "MEDICATION" ? "Лекарство" : "Процедура"}
+        </p>
+        <Title>{item.instruction.title}</Title>
+      </div>
+    </div>
+  );
+}
+
+function OccurrenceStatus({ status }: { status: Occurrence["status"] }) {
+  return <strong className="tracking-status" data-status={status}>{statuses[status]}</strong>;
+}
+
 function Task({
   preview,
   item,
+  standalone,
   account,
   profile,
   request,
@@ -670,6 +726,7 @@ function Task({
 }: {
   preview: boolean;
   item: Occurrence;
+  standalone?: boolean;
   account: Account;
   profile: Profile;
   request: Request;
@@ -755,20 +812,7 @@ function Task({
 
   return (
     <article className="tracking-task">
-      <div className="tracking-task-head">
-        <span className="tracking-task-icon">
-          <Icon
-            name={item.instruction.kind === "MEDICATION" ? "pill" : "activity"}
-          />
-        </span>
-        <div>
-          <p>
-            {item.slot.time.slice(0, 5)} ·{" "}
-            {item.instruction.kind === "MEDICATION" ? "Лекарство" : "Процедура"}
-          </p>
-          <h3>{item.instruction.title}</h3>
-        </div>
-      </div>
+      <OccurrenceHeading item={item} standalone={standalone} />
       {(item.zone !== profile.zone ||
         showTime(item.slot.scheduled, item.zone).slice(-5) !==
           item.slot.time.slice(0, 5)) && (
@@ -782,9 +826,7 @@ function Task({
           : item.instruction.instructions}
       </p>
       <p>
-        <strong className="tracking-status" data-status={item.status}>
-          {statuses[item.status]}
-        </strong>
+        <OccurrenceStatus status={item.status} />
         {item.completedAt && (
           <> · Уже отмечено выполненным {time(item.completedAt)}</>
         )}

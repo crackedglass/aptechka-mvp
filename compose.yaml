@@ -45,6 +45,7 @@ services:
       args:
         # Empty: the browser calls /api on the frontend's origin and nginx proxies it.
         VITE_API_URL: ${VITE_API_URL:-}
+        VITE_PATIENT_MONITORING_ENABLED: ${VITE_PATIENT_MONITORING_ENABLED:-false}
     environment:
       BACKEND_URL: http://backend:8080
     restart: unless-stopped

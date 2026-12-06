@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Button, Icon } from "../../../shared/ui";
+import { BackButton, Button, Icon } from "../../../shared/ui";
 
 const exampleRecording = { url: "./media/camera-cctv-preview.mp4", name: "Камера 01 · Комната" };
 const exampleMoments = [
@@ -45,7 +45,7 @@ export function CameraRecording({ onClose }: { onClose: () => void }) {
   };
 
   return <section className="camera-page" aria-label="Запись с камеры">
-    <div className="camera-page-heading"><button className="text-link" onClick={onClose}><Icon name="back" />К устройствам</button><h1>Камера</h1></div>
+    <div className="camera-page-heading"><BackButton onClick={onClose} /><h1>Камера</h1></div>
     <div className="camera-recording">
       <div className="camera-video-frame">
       {recording ? <video key={recording.url} ref={player} src={recording.url}

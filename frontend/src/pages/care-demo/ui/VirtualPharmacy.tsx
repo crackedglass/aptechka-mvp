@@ -4,7 +4,7 @@ import type { State, Stock } from "../model/care-records";
 import { fmt, medKey, shopping } from "../model/family-care";
 import { normalizeSearch } from "../../../entities/medication-catalog";
 import { inventoryItems } from "../model/inventory";
-import { Button, Empty, Heading, Icon } from "../../../shared/ui";
+import { Button, Empty, Icon } from "../../../shared/ui";
 
 export function VirtualPharmacy({ state, canEdit, onAdd, onEdit, onInfo, onShare, onNearby }: {
   state: State; canEdit: boolean; onAdd: (query?: string) => void;
@@ -17,8 +17,13 @@ export function VirtualPharmacy({ state, canEdit, onAdd, onEdit, onInfo, onShare
   const items = inventoryItems(state);
   const filtered = items.filter((item) => normalizeSearch(`${item.med.name} ${item.med.strength} ${item.med.form}`).includes(normalizeSearch(query)));
   return <>
-    <Heading title="Домашняя аптечка"
-      action={canEdit ? <button className="icon-btn" aria-label="Добавить лекарство" onClick={() => onAdd()}><Icon name="plus" /></button> : undefined} />
+    {canEdit && (
+      <div className="page-actions">
+        <button className="icon-btn" aria-label="Добавить лекарство" onClick={() => onAdd()}>
+          <Icon name="plus" />
+        </button>
+      </div>
+    )}
     <section className="pharmacy-shopping-highlight" aria-label="Что нужно докупить">
       <div className="pharmacy-shopping-heading"><span className="pharmacy-shopping-icon"><Icon name={needs.length ? "bag" : "check"} /></span>
         <div><h2>{needs.length ? "Нужно докупить" : "Лекарств хватает"}</h2><p>На оставшийся курс лечения</p></div>

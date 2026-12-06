@@ -85,6 +85,42 @@ class TrackingFlowTests {
 		call(manager, get(root + "/report?days=31"), null).andExpect(status().isBadRequest());
 	}
 
+	@Test
+	void guestCaregiverChatUsesDemoAttributionOnTheGuestProfile() throws Exception {
+		String guestId = response(call(null, get("/api/me"), null)).path("id").asString();
+		String guestPatient = response(call(null, post(API + "/patients"), profile("Europe/Moscow"))
+				.andExpect(status().isOk())).path("id").asString();
+		String guestChat = API + "/patients/" + guestPatient + "/chat";
+		ObjectNode reply = request().put("text", "Проверено").put("demoCaregiver", true);
+
+		call(manager, post(root + "/chat"), reply).andExpect(status().isForbidden());
+		call(null, post(root + "/chat"), reply).andExpect(status().isNotFound());
+		call(null, post(guestChat), request().put("text", " ").put("demoCaregiver", true))
+				.andExpect(status().isBadRequest());
+
+		JsonNode saved = response(call(null, post(guestChat), reply).andExpect(status().isOk()));
+		assertThat(response(call(null, post(guestChat), reply).andExpect(status().isOk()))).isEqualTo(saved);
+		ObjectNode differentSender = reply.deepCopy();
+		differentSender.remove("demoCaregiver");
+		call(null, post(guestChat), differentSender).andExpect(status().isConflict());
+
+		ObjectNode regular = request().put("text", "Спасибо");
+		call(null, post(guestChat), regular).andExpect(status().isOk());
+		String fingerprint = jdbc.queryForObject(
+				"SELECT fingerprint FROM tracking_receipt WHERE patient_id = ? AND actor = ? AND request_id = ?",
+				String.class, UUID.fromString(guestPatient), UUID.fromString(guestId),
+				UUID.fromString(regular.path("requestId").asString()));
+		assertThat(fingerprint).isEqualTo(json.writeValueAsString(regular));
+
+		JsonNode thread = response(call(null, get(guestChat), null).andExpect(status().isOk()));
+		assertThat(thread).hasSize(2);
+		assertThat(thread.get(0).path("author").asString()).isEqualTo(guestId);
+		assertThat(thread.get(0).path("authorName").asString()).isEqualTo("Сиделка (демо)");
+		assertThat(thread.get(0).path("demoCaregiver").asBoolean()).isTrue();
+		assertThat(thread.get(0).path("text").asString()).isEqualTo("Проверено");
+		assertThat(thread.get(1).path("demoCaregiver").asBoolean()).isFalse();
+	}
+
 	@ParameterizedTest
 	@ValueSource(strings = {"MEDICATION", "PROCEDURE"})
 	void independentReportsPrivacyAndDurableInbox(String kind) throws Exception {

@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { events } from "../model/family-care";
-import { Icon, Heading, Modal } from "../../../shared/ui";
+import { Icon, Modal } from "../../../shared/ui";
 import type { ChatAttachment, State } from "../model/care-records";
 
 interface Props {
@@ -62,10 +62,6 @@ export function Chat({ state, onSend }: Props) {
 
   return (
     <div className="chat-page">
-      <Heading
-        title="Чат с менеджером лечения"
-      />
-
       <div className="chat-thread" aria-label="Переписка">
         {state.chat.map((msg) => {
           const own = msg.sender === state.role;

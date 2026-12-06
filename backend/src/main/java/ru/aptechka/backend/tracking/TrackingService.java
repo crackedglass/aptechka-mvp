@@ -11,6 +11,7 @@ import java.util.function.Supplier;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import ru.aptechka.backend.account.AccountService;
 import ru.aptechka.backend.account.CurrentUser;
 import ru.aptechka.backend.tracking.TrackingStore.Patient;
 import tools.jackson.databind.json.JsonMapper;
@@ -32,8 +33,9 @@ public class TrackingService {
 	public record ReadInput(UUID requestId, boolean read) {}
 	public record StockInput(UUID requestId, String name, Integer quantity, String unit) {}
 	public record StockLot(long id, String name, int quantity, String unit) {}
-	public record MessageInput(UUID requestId, String text) {}
-	public record CareMessage(long id, UUID author, String authorName, Instant recorded, String text) {}
+	public record MessageInput(UUID requestId, String text, Boolean demoCaregiver) {}
+	public record CareMessage(long id, UUID author, String authorName, Instant recorded, String text, boolean demoCaregiver) {}
+	private record MessageContent(UUID requestId, String text) {}
 	public record Result(long sequence) {}
 
 	private final TrackingStore store;
@@ -90,10 +92,20 @@ public class TrackingService {
 	}
 
 	Result sendMessage(CurrentUser actor, UUID patient, MessageInput input) {
-		requireCareTeam(store.lock(patient).role(actor.id()));
+		Role role = store.lock(patient).role(actor.id());
+		requireCareTeam(role);
+		boolean demoCaregiver = Boolean.TRUE.equals(input.demoCaregiver());
+		if (demoCaregiver && (role != Role.MANAGER || !AccountService.GUEST_EMAIL.equals(actor.email()))) {
+			throw forbidden("Демо-чат сиделки доступен гостевому менеджеру");
+		}
 		if (!text(input.text(), 2000)) throw badRequest("Введите сообщение до 2000 символов");
-		return once(actor, patient, input.requestId(), input,
-				() -> new Result(store.sendMessage(patient, actor.id(), actor.displayName(), clock.instant(), input.text())));
+
+		// Regular sends keep the same fingerprint as receipts created before demo chat.
+		var content = new MessageContent(input.requestId(), input.text());
+		Object command = demoCaregiver ? List.of("DEMO_CAREGIVER", content) : content;
+		String authorName = demoCaregiver ? "Сиделка (демо)" : actor.displayName();
+		return once(actor, patient, input.requestId(), command,
+				() -> new Result(store.sendMessage(patient, actor.id(), authorName, clock.instant(), input.text(), demoCaregiver)));
 	}
 
 	private static void requireCareTeam(Role role) {

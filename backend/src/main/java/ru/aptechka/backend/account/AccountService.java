@@ -17,6 +17,7 @@ import ru.aptechka.backend.tracking.AccessAudit;
 
 @Service
 public class AccountService implements UserDetailsService {
+	public static final String GUEST_EMAIL = "guest@local";
 
 	private final AppUserRepository users;
 	private final PasswordEncoder passwordEncoder;
@@ -36,8 +37,8 @@ public class AccountService implements UserDetailsService {
 
 	@Transactional
 	public CurrentUser guest() {
-		AppUser user = users.findByEmail("guest@local")
-				.orElseGet(() -> users.saveAndFlush(new AppUser("guest@local", "", "Гость", clock.instant())));
+		AppUser user = users.findByEmail(GUEST_EMAIL)
+				.orElseGet(() -> users.saveAndFlush(new AppUser(GUEST_EMAIL, "", "Гость", clock.instant())));
 		return CurrentUser.of(user);
 	}
 

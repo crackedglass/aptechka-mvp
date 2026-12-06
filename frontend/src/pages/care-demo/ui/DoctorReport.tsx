@@ -9,7 +9,7 @@ import {
   reportTotals,
   type ReportRow,
 } from "../model/doctor-report";
-import { Icon } from "../../../shared/ui";
+import { BackButton, Icon } from "../../../shared/ui";
 import type { State } from "../model/care-records";
 
 export function DoctorReport({
@@ -63,10 +63,7 @@ export function DoctorReport({
   );
   return (
     <div className="doctor-report">
-      <button className="doctor-back" onClick={onBack}>
-        <Icon name="back" />
-        Назад к приёмам
-      </button>
+      <BackButton onClick={onBack} />
       <div className="doctor-heading">
         <span className="doctor-kicker">ИНФОРМАЦИЯ ДЛЯ ВРАЧА</span>
         <h1>История приёмов</h1>

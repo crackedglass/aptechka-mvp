@@ -21,12 +21,12 @@ export function ProgressCard({
       type="button"
       className="today-progress"
       onClick={onOpen}
-      aria-label={`Открыть чеклист на сегодня. Выполнено ${completed} из ${total}`}
+      aria-label={`Открыть план лечения на сегодня. Выполнено ${completed} из ${total}`}
     >
       <span className="today-progress-heading">
         <span>
           <span className="today-progress-date">{fmt(day)}</span>
-          <span className="today-progress-title">События на сегодня</span>
+          <span className="today-progress-title">План лечения на сегодня</span>
         </span>
         <strong className="today-progress-percent">{percent}%</strong>
       </span>
@@ -36,7 +36,7 @@ export function ProgressCard({
       <span
         className="today-progress-track"
         role="progressbar"
-        aria-label="Выполнение событий на сегодня"
+        aria-label="Выполнение плана лечения на сегодня"
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={percent}
@@ -46,13 +46,13 @@ export function ProgressCard({
       </span>
       <span className="today-progress-caption">
         {!total
-          ? "На сегодня событий нет."
+          ? "На сегодня ничего не запланировано."
           : !remaining
-            ? "Все события на сегодня выполнены."
+            ? "План на сегодня выполнен."
             : (remainingLabel ?? `Осталось выполнить: ${remaining}.`)}
       </span>
       <span className="today-progress-link">
-        Открыть чеклист на сегодня <Icon name="arrow" />
+        Посмотреть план <Icon name="arrow" />
       </span>
     </button>
   );

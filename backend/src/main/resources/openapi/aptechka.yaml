@@ -1410,6 +1410,10 @@ components:
       properties:
         requestId: {type: string, format: uuid}
         text: {type: string, maxLength: 2000}
+        demoCaregiver:
+          type: boolean
+          default: false
+          description: Send as the demo caregiver. Available only to the guest manager of the profile.
     StockLot:
       type: object
       required: [id, name, quantity, unit]
@@ -1427,6 +1431,9 @@ components:
         authorName: {type: string}
         recorded: {type: string, format: date-time}
         text: {type: string}
+        demoCaregiver:
+          type: boolean
+          description: Whether the guest manager sent the message from the demo caregiver layout.
     Acceptance:
       type: object
       required:

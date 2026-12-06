@@ -31,8 +31,8 @@ test('Prepared calls stay in the past across midnight; missed call preserves las
 });
 test('Call examples link to the correct call, retain read receipts and never affect alert count', () => {
   const s=seed(); s.role='anna';
-  const items=careNotifications(s).filter(item=>item.callId);
+  const items=careNotifications(s,true).filter(item=>item.callId);
   assert.equal(items.length,2); const count=unreadNotificationCount(s);
-  markNotificationsRead(s,items.map(item=>item.id));
+  markNotificationsRead(s,items.map(item=>item.id),true);
   assert.ok(items.every(item=>isNotificationRead(s,item))); assert.equal(unreadNotificationCount(s),count);
 });

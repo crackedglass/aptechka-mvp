@@ -1,4 +1,4 @@
-import { Button, Heading, Icon } from "../../../shared/ui";
+import { BackButton, Button, Heading, Icon } from "../../../shared/ui";
 import { accounts, actor } from "../model/family-care";
 import type { AccountId, State } from "../model/care-records";
 
@@ -135,9 +135,7 @@ export function UserProfile({
 
   return (
     <div className={`user-profile user-profile-${active.color}`}>
-      <button className="text-link profile-back" onClick={onBack}>
-        <Icon name="back" /> Назад
-      </button>
+      <BackButton onClick={onBack} />
       <Heading title="Профиль пользователя" />
 
       <section

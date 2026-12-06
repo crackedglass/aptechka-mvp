@@ -1,6 +1,6 @@
 import { CatalogSearch } from "./CatalogSearch";
 import { useCallback, useState } from "react";
-import { Heading, Icon, Modal } from "../../../shared/ui";
+import { Icon, Modal } from "../../../shared/ui";
 import {
   showTime,
   type Account,
@@ -17,6 +17,7 @@ type Message = {
   authorName: string;
   recorded: string;
   text: string;
+  demoCaregiver?: boolean;
 };
 type Props = { profile: Profile; request: Request; run: Run };
 
@@ -34,12 +35,12 @@ export function HouseholdStock({
   const closeStock = useCallback(() => setAdding(false), []);
   return (
     <section className="stock-overview">
-      <div className="stock-overview-head">
-        <div>
-          <p className="stock-eyebrow">Запас лекарств</p>
-          <h2>{open ? "Аптечка дома" : "Домашняя аптечка"}</h2>
-        </div>
-        {open ? (
+      {open ? (
+        <div className="stock-overview-head">
+          <div>
+            <p className="stock-eyebrow">Запас лекарств</p>
+            <h2>Аптечка дома</h2>
+          </div>
           <button
             className="icon-btn"
             aria-label="Открыть аптечку"
@@ -47,8 +48,10 @@ export function HouseholdStock({
           >
             <Icon name="arrow" />
           </button>
-        ) : (
-          profile.role === "MANAGER" && (
+        </div>
+      ) : (
+        profile.role === "MANAGER" && (
+          <div className="page-actions">
             <button
               className="icon-btn"
               aria-label="Добавить лекарство"
@@ -60,9 +63,9 @@ export function HouseholdStock({
             >
               <Icon name="plus" />
             </button>
-          )
-        )}
-      </div>
+          </div>
+        )
+      )}
       {stock.error && <ReadProblem error={stock.error} retry={stock.retry} />}
       {!stock.data && !stock.error && <p role="status">Загружаем запас…</p>}
       {stock.data?.length === 0 && <p>В аптечке пока нет лекарств.</p>}
@@ -143,33 +146,35 @@ export function HouseholdStock({
 
 export function CareChat({
   preview,
+  demoCaregiverRun,
   account,
   profile,
   request,
   run,
-}: Props & { account: Account; preview: boolean }) {
+}: Props & { account: Account; preview: boolean; demoCaregiverRun?: Run }) {
   const path = `/tracking/patients/${profile.id}/chat`;
   const chat = useTrackingRead<Message[]>(request, path);
   const [draft, setDraft] = useState("");
+  const currentAuthor = preview ? profile.caregiver : account.id;
   return (
     <>
-      <Heading
-        title={
+      {chat.error && <ReadProblem error={chat.error} retry={chat.retry} />}
+      <div
+        className="chat-thread"
+        role="region"
+        aria-label={
           profile.role === "MANAGER"
             ? "Чат с сиделкой"
             : "Чат с менеджером лечения"
         }
-        subtitle={profile.name}
-      />
-      {chat.error && <ReadProblem error={chat.error} retry={chat.retry} />}
-      <div className="chat-thread">
+      >
         {!chat.data && !chat.error && <p role="status">Загружаем сообщения…</p>}
         {chat.data?.length === 0 && (
           <p className="chat-empty">Здесь появятся сообщения команды ухода.</p>
         )}
         {chat.data?.map((msg) => (
           <div
-            className={`chat-msg ${msg.author === (preview ? profile.caregiver : account.id) ? "own" : ""}`}
+            className={`chat-msg ${(msg.demoCaregiver ? demoCaregiverRun : msg.author === currentAuthor) ? "own" : ""}`}
             key={msg.id}
           >
             <div className="chat-col">
@@ -184,16 +189,18 @@ export function CareChat({
           </div>
         ))}
       </div>
-      {!preview && (
+      {(!preview || demoCaregiverRun) && (
         <form
           className="chat-composer"
           onSubmit={(e) => {
             e.preventDefault();
-            if (!draft.trim()) return;
-            void run(async () => {
+            const text = draft.trim();
+            if (!text || !chat.data) return;
+            void (demoCaregiverRun ?? run)(async () => {
               await request(path, "POST", {
                 requestId: crypto.randomUUID(),
-                text: draft.trim(),
+                text,
+                ...(demoCaregiverRun && { demoCaregiver: true }),
               });
               setDraft("");
               await chat.refresh();

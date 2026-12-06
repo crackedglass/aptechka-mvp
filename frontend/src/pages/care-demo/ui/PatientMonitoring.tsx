@@ -17,8 +17,8 @@ export function PatientCondition({ state, onOpen }: { state: State; onOpen: () =
   </button>;
 }
 
-export function PatientMonitoring({ state, onBack, onSave, onCamera }: {
-  state: State; onBack: () => void; onCamera: () => void; onSave: (schedule: PatientCallSchedule) => boolean;
+export function PatientMonitoring({ state, onSave, onCamera }: {
+  state: State; onCamera: () => void; onSave: (schedule: PatientCallSchedule) => boolean;
 }) {
   const [schedule, setSchedule] = useState(() => callSchedule(state));
   const [editingSchedule, setEditingSchedule] = useState(false);
@@ -31,7 +31,6 @@ export function PatientMonitoring({ state, onBack, onSave, onCamera }: {
   const condition = latestCondition(state);
   const update = (patch: Partial<PatientCallSchedule>) => { setSchedule(s => ({ ...s, ...patch })); setMessage(""); };
   return <div className="patient-monitoring">
-    <button className="text-link" onClick={onBack}><Icon name="back" />На главную</button>
     <Heading title="Мониторинг состояния" />
     <section className="monitor-condition">
       <div className="monitor-section-heading"><h2>Актуальное состояние</h2><span className="monitor-demo">Демо</span></div>

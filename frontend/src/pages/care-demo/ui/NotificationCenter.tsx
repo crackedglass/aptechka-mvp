@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { patientMonitoringEnabled } from "../../../shared/config/patient-monitoring";
 import { Icon } from "../../../shared/ui";
 import { careNotifications, isNotificationRead, type NotificationKind } from "../model/notifications";
 import type { State } from "../model/care-records";
@@ -10,12 +11,16 @@ const categories: { kind: NotificationKind; label: string; icon: string; empty: 
   { kind: "health", label: "Мониторинг здоровья", icon: "activity", empty: "Сигналов мониторинга пока нет." },
 ];
 
+const visibleCategories = patientMonitoringEnabled
+  ? categories
+  : categories.filter(({ kind }) => kind !== "patient" && kind !== "health");
+
 export function NotificationCenter({ state, onNavigate, onRead }: {
   state: State;
   onNavigate: (view: "plan" | "stock" | "devices", callId?: string) => void;
   onRead: (ids: string[]) => void;
 }) {
-  const items = careNotifications(state);
+  const items = careNotifications(state, patientMonitoringEnabled);
   const unread = items.filter((item) => !isNotificationRead(state, item));
   const alertCount = unread.filter((item) => !item.demo).length;
   const pendingAction = useRef<(() => void) | null>(null);
@@ -87,13 +92,13 @@ export function NotificationCenter({ state, onNavigate, onRead }: {
               <div className="notification-summary">
                 <Icon name={alertCount ? "bell" : "check"} />
                 <div role="status"><strong>{alertCount ? `Непрочитанных: ${alertCount}` : "Непрочитанных уведомлений нет"}</strong>
-                  <p>Прочитанные остаются в списке. Демо не учитываются в счётчике.</p></div>
+                  <p>Прочитанные остаются в списке.{patientMonitoringEnabled && " Демо не учитываются в счётчике."}</p></div>
               </div>
               <button className="notification-read-all" disabled={!unread.length}
                 onClick={() => onRead(unread.map((item) => item.id))}>
                 <Icon name="check" />Прочитать все
               </button>
-              {categories.map((category) => {
+              {visibleCategories.map((category) => {
                 const entries = items.filter((item) => item.kind === category.kind);
                 return <section className="notification-section" aria-label={category.label} key={category.kind}>
                   <h2><Icon name={category.icon} />{category.label}</h2>

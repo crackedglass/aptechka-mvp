@@ -1,5 +1,5 @@
 import { BrandLogo } from "../../../shared/ui/brand-logo";
-import { Icon } from "../../../shared/ui";
+import { BackButton, Icon } from "../../../shared/ui";
 import type { Role } from "../api/tracking-api";
 
 export const roleOptions = [
@@ -30,13 +30,20 @@ export function RolePicker({
   name,
   manager,
   select,
+  onBack,
 }: {
   name: string;
   manager: string;
   select: (role: Role) => void;
+  onBack?: () => void;
 }) {
   return (
     <main className="login-page">
+      {onBack && (
+        <div className="role-picker-back">
+          <BackButton onClick={onBack} />
+        </div>
+      )}
       <div className="login-brand">
         <BrandLogo />
       </div>

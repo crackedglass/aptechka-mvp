@@ -97,16 +97,19 @@ final class TrackingStore {
 
 	List<TrackingService.CareMessage> messages(UUID patient) {
 		return jdbc.query("""
-				SELECT * FROM (SELECT id, author, author_name, recorded, body FROM tracking_message
+				SELECT * FROM (SELECT id, author, author_name, recorded, body, demo_caregiver FROM tracking_message
 				    WHERE patient_id = ? ORDER BY id DESC LIMIT 100) recent ORDER BY id
 				""", (rs, row) -> new TrackingService.CareMessage(rs.getLong("id"), rs.getObject("author", UUID.class),
-				rs.getString("author_name"), rs.getTimestamp("recorded").toInstant(), rs.getString("body")), patient);
+				rs.getString("author_name"), rs.getTimestamp("recorded").toInstant(), rs.getString("body"),
+				rs.getBoolean("demo_caregiver")), patient);
 	}
 
-	long sendMessage(UUID patient, UUID author, String name, Instant recorded, String text) {
+	long sendMessage(UUID patient, UUID author, String name, Instant recorded, String text, boolean demoCaregiver) {
 		long id = jdbc.queryForObject("SELECT COALESCE(MAX(id), 0) + 1 FROM tracking_message WHERE patient_id = ?", Long.class, patient);
-		jdbc.update("INSERT INTO tracking_message (patient_id, id, author, author_name, recorded, body) VALUES (?, ?, ?, ?, ?, ?)",
-				patient, id, author, name, Timestamp.from(recorded), text.strip());
+		jdbc.update("""
+				INSERT INTO tracking_message (patient_id, id, author, author_name, recorded, body, demo_caregiver)
+				VALUES (?, ?, ?, ?, ?, ?, ?)
+				""", patient, id, author, name, Timestamp.from(recorded), text.strip(), demoCaregiver);
 		return id;
 	}
 

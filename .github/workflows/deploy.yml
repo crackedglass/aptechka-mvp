@@ -40,6 +40,7 @@ jobs:
       - uses: docker/build-push-action@v6
         with:
           context: ${{ matrix.service }}
+          build-args: ${{ matrix.service == 'frontend' && format('VITE_PATIENT_MONITORING_ENABLED={0}', vars.VITE_PATIENT_MONITORING_ENABLED) || '' }}
           push: true
           tags: |
             ${{ steps.image.outputs.name }}:${{ github.sha }}

@@ -2,7 +2,7 @@
 
 Aptechka is a Russian-language family care app for tracking scheduled medication and procedures. The workspace covers the patient profile, treatment plans, calendar, completion reports and notifications.
 
-The frontend opens the role picker from `design/Aptechka.fig`. Choose «Менеджер лечения» to create a profile, manage the schedule and household inventory, send care-team messages and read reports. Use «Выбрать экран» in the header to preview the patient schedule or caregiver checklist against that profile’s live data. Both previews are read-only. The current backend identifies all requests as the same guest account. Use a local Compose instance for testing.
+The frontend opens the role picker from `design/Aptechka.fig`. Choose «Менеджер лечения» to create a profile, manage the schedule and household inventory, send care-team messages and read reports. Use «Выбрать экран» in the header to preview the patient schedule or caregiver checklist against that profile’s live data. The caregiver preview also lets the guest send chat messages labelled «Сиделка (демо)». The current backend identifies all requests as the same guest account. Use a local Compose instance for testing.
 
 See [Using Aptechka](https://github.com/crackedglass/aptechka-docs/blob/main/src/content/docs/guides/using-aptechka.md) for step-by-step walkthroughs of the current web app.
 

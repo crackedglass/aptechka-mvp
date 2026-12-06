@@ -1,9 +1,16 @@
-import { Heading, Icon, Modal } from "../../../shared/ui";
+import { BackButton, Button, Icon, Modal } from "../../../shared/ui";
 import { fmt } from "../../../shared/lib/calendar-date";
 import { MedicationPlanIntake } from "./MedicationPlanIntake";
-import { useCallback, useState, type FormEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 import { fields, type Run } from "./tracking-form";
 import {
+  ApiError,
   localInput,
   showTime,
   type Instruction,
@@ -43,10 +50,16 @@ export default function TrackingPlans({
   const closeAdd = useCallback(() => setAdding(null), []);
   const [editing, setEditing] = useState<Plan | "new" | null>(null);
   const [preview, setPreview] = useState<{
+    planId: string;
+    title: string;
     view: Preview;
     draft: Instruction | null;
     stop: boolean;
   }>();
+  const confirmationRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (preview) confirmationRef.current?.focus();
+  }, [preview]);
   const [kind, setKind] = useState<Instruction["kind"]>("MEDICATION");
   const [repeating, setRepeating] = useState(false);
   const original =
@@ -58,6 +71,30 @@ export default function TrackingPlans({
     setRepeating(Boolean(initial?.weekdays.length));
     setPreview(undefined);
     setEditing(plan);
+  }
+
+  async function previewChange(
+    plan: Plan,
+    effective: string,
+    draft: Instruction | null,
+    stop: boolean,
+  ) {
+    setPreview(undefined);
+    const view = await request<Preview>(
+      `${root}/plans/${plan.plan}/preview?effective=${encodeURIComponent(effective)}`,
+    );
+    if (view.version !== plan.version) {
+      setEditing(null);
+      await refresh();
+      throw new Error("План изменился. Откройте его снова.");
+    }
+    setPreview({
+      planId: plan.plan,
+      title: plan.instruction.title,
+      view,
+      draft,
+      stop,
+    });
   }
 
   function submit(event: FormEvent<HTMLFormElement>, stop: boolean) {
@@ -92,54 +129,97 @@ export default function TrackingPlans({
         await refresh();
       } else if (editing) {
         if (!effective) throw new Error("Укажите время применения");
-        const at = new Date(effective).toISOString();
-        const view = await request<Preview>(
-          `${root}/plans/${editing.plan}/preview?effective=${encodeURIComponent(at)}`,
+        await previewChange(
+          editing,
+          new Date(effective).toISOString(),
+          draft,
+          stop,
         );
-        if (view.version !== editing.version) {
-          setEditing(null);
-          await refresh();
-          throw new Error("План изменился. Откройте его снова.");
-        }
-        setPreview({ view, draft, stop });
       }
     });
   }
 
   function save() {
-    if (!preview || !editing || editing === "new") return;
+    if (!preview) return;
     void run(async () => {
-      await request(`${root}/plans`, "POST", {
-        requestId: crypto.randomUUID(),
-        plan: editing.plan,
-        version: preview.view.version,
-        effective: preview.view.effective,
-        instruction: preview.draft,
-        stop: preview.stop,
-      });
+      try {
+        await request(`${root}/plans`, "POST", {
+          requestId: crypto.randomUUID(),
+          plan: preview.planId,
+          version: preview.view.version,
+          effective: preview.view.effective,
+          instruction: preview.draft,
+          stop: preview.stop,
+        });
+      } catch (error) {
+        if (!editing && error instanceof ApiError && error.status === 409) {
+          setPreview(undefined);
+          await refresh();
+        }
+        throw error;
+      }
       setPreview(undefined);
       setEditing(null);
       await refresh();
     });
   }
 
+  const confirmation = preview && (
+    <section
+      className="tracking-preview"
+      ref={confirmationRef}
+      tabIndex={-1}
+      aria-labelledby="plan-confirmation"
+    >
+      <h3 id="plan-confirmation">
+        {preview.stop ? `Удалить «${preview.title}»?` : "Изменение плана"}
+      </h3>
+      <p>
+        Действует с {showTime(preview.view.effective, zone)} ({zone}).
+      </p>
+      {preview.stop && (
+        <p>
+          Будущие повторения прекратятся. История и события в работе сохранятся.
+        </p>
+      )}
+      {preview.view.claimed.map((item) => (
+        <p key={item.id}>
+          В работе · {item.slot.day} {item.slot.time} · {item.handler?.name}
+        </p>
+      ))}
+      {preview.view.reported.map((item) => (
+        <p key={item.id}>
+          Отчёт сохранится · {item.slot.day} {item.slot.time}
+        </p>
+      ))}
+      <div className="tracking-actions">
+        <Button kind={preview.stop ? "danger" : "primary"} onClick={save}>
+          {preview.stop ? "Подтвердить удаление" : "Подтвердить изменение"}
+        </Button>
+        <Button kind="white" onClick={() => setPreview(undefined)}>
+          Отмена
+        </Button>
+      </div>
+    </section>
+  );
+
   return (
     <div className="regular-plan stack">
       {!editing && (
         <>
-          <Heading
-            title="Регулярные события"
-            action={
-              <button
-                className="icon-btn"
-                type="button"
-                aria-label="Добавить событие"
-                onClick={() => setAdding("choose")}
-              >
-                <Icon name="plus" />
-              </button>
-            }
-          />
+          <div className="page-actions">
+            <button
+              className="icon-btn"
+              type="button"
+              aria-label="Добавить событие"
+              onClick={() => {
+                setPreview(undefined);
+                setAdding("choose");
+              }}
+            >
+              <Icon name="plus" />
+            </button>
+          </div>
           {(["MEDICATION", "PROCEDURE"] as const).map((type) => {
             const rows = plans.filter((plan) => plan.instruction.kind === type);
             return (
@@ -167,6 +247,29 @@ export default function TrackingPlans({
                             " — " + fmt(plan.instruction.end)}
                         </span>
                       </button>
+                      <button
+                        className="icon-btn regular-event-delete"
+                        type="button"
+                        aria-label={`Удалить ${plan.instruction.title}`}
+                        aria-expanded={preview?.planId === plan.plan}
+                        onClick={() => {
+                          if (preview?.planId === plan.plan) {
+                            setPreview(undefined);
+                          } else {
+                            void run(() =>
+                              previewChange(
+                                plan,
+                                new Date().toISOString(),
+                                null,
+                                true,
+                              ),
+                            );
+                          }
+                        }}
+                      >
+                        <Icon name="trash" />
+                      </button>
+                      {preview?.planId === plan.plan && confirmation}
                     </article>
                   ))}
                 </div>
@@ -216,6 +319,12 @@ export default function TrackingPlans({
             )
           }
         >
+          <BackButton
+            onClick={() => {
+              setEditing(null);
+              setPreview(undefined);
+            }}
+          />
           <h2>
             {editing === "new" ? "Добавить событие" : "Редактирование события"}
           </h2>
@@ -346,39 +455,10 @@ export default function TrackingPlans({
                 Просмотр остановки плана
               </button>
             )}
-            <button
-              type="button"
-              onClick={() => {
-                setEditing(null);
-                setPreview(undefined);
-              }}
-            >
-              Закрыть
-            </button>
           </div>
         </form>
       )}
-      {preview && (
-        <section className="tracking-preview">
-          <h3>{preview.stop ? "Остановка плана" : "Изменение плана"}</h3>
-          <p>
-            Действует с {showTime(preview.view.effective, zone)} ({zone}).
-          </p>
-          {preview.view.claimed.map((item) => (
-            <p key={item.id}>
-              В работе · {item.slot.day} {item.slot.time} · {item.handler?.name}
-            </p>
-          ))}
-          {preview.view.reported.map((item) => (
-            <p key={item.id}>
-              Отчёт сохранится · {item.slot.day} {item.slot.time}
-            </p>
-          ))}
-          <button type="button" onClick={save}>
-            Подтвердить {preview.stop ? "остановку" : "изменение"}
-          </button>
-        </section>
-      )}
+      {editing && confirmation}
     </div>
   );
 }
