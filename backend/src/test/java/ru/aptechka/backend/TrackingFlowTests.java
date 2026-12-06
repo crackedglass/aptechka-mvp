@@ -1,7 +1,7 @@
 package ru.aptechka.backend;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -22,6 +22,8 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+
+import ru.aptechka.backend.account.AccountService;
 import org.springframework.test.web.servlet.ResultActions;
 
 import tools.jackson.databind.JsonNode;
@@ -39,6 +41,7 @@ class TrackingFlowTests {
 	private static final String EARLY = "2026-10-24T07:00:00Z";
 
 	@Autowired MockMvc mvc;
+	@Autowired AccountService accounts;
 	@Autowired JsonMapper json;
 	@Autowired JdbcTemplate jdbc;
 	private User manager, caregiver, patientLogin, replacement;
@@ -55,6 +58,31 @@ class TrackingFlowTests {
 		patient = response(call(manager, post(API + "/patients"), profile("Europe/Moscow"))
 				.andExpect(status().isOk())).path("id").asString();
 		root = API + "/patients/" + patient;
+	}
+
+	@Test
+	void householdRecordsRespectMembershipAndRetriedWrites() throws Exception {
+		accept(caregiver, invite(caregiver, "CAREGIVER")).andExpect(status().isOk());
+		accept(patientLogin, invite(patientLogin, "PATIENT")).andExpect(status().isOk());
+		ObjectNode lot = request().put("name", "Запас").put("unit", "шт.").put("quantity", 5);
+		call(caregiver, post(root + "/stock"), lot).andExpect(status().isForbidden());
+		call(manager, post(root + "/stock"), lot).andExpect(status().isOk());
+		call(manager, post(root + "/stock"), lot).andExpect(status().isOk());
+		assertThat(response(call(caregiver, get(root + "/stock"), null))).hasSize(1);
+		call(patientLogin, get(root + "/stock"), null).andExpect(status().isForbidden());
+		ObjectNode message = request().put("text", "Проверено");
+		call(caregiver, post(root + "/chat"), message).andExpect(status().isOk());
+		call(caregiver, post(root + "/chat"), message).andExpect(status().isOk());
+		JsonNode chat = response(call(manager, get(root + "/chat"), null));
+		assertThat(chat).hasSize(1);
+		assertThat(chat.get(0).path("author").asString()).isEqualTo(caregiver.id());
+		call(replacement, get(root + "/chat"), null).andExpect(status().isNotFound());
+		call(patientLogin, post(root + "/chat"), message).andExpect(status().isForbidden());
+		create("MEDICATION", YESTERDAY, null, "09:00", "18:00");
+		JsonNode report = response(call(patientLogin, get(root + "/report?days=7"), null).andExpect(status().isOk()));
+		assertThat(report).hasSize(7);
+		assertThat(report.get(1)).isEqualTo(day(patientLogin, YESTERDAY));
+		call(manager, get(root + "/report?days=31"), null).andExpect(status().isBadRequest());
 	}
 
 	@ParameterizedTest
@@ -381,7 +409,7 @@ class TrackingFlowTests {
 	}
 
 	private ResultActions call(User user, MockHttpServletRequestBuilder request, JsonNode body) throws Exception {
-		if (user != null) request.with(httpBasic(user.email(), PASSWORD));
+		if (user != null) request.with(user(accounts.loadUserByUsername(user.email())));
 		if (body != null) request.contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(body));
 		return mvc.perform(request);
 	}

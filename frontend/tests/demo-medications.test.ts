@@ -4,9 +4,9 @@ import { readFileSync } from "node:fs";
 import {
   DEMO_MEDICATIONS,
   upgradeDemoMedications,
-} from "../src/demo-medications";
-import { seed, medKey } from "../src/model";
-import type { CatalogRow } from "../src/catalog";
+} from "../src/pages/care-demo/model/demo-medications";
+import { seed, medKey } from "../src/pages/care-demo/model/family-care";
+import type { CatalogRow } from "../src/entities/medication-catalog";
 
 test("All built-in medications and stocks match exact real catalog packages", () => {
   const rows = JSON.parse(

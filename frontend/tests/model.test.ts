@@ -9,7 +9,7 @@ import {
   seed,
   shopping,
   undoDose,
-} from "../src/model";
+} from "../src/pages/care-demo/model/family-care";
 test("Exactly three account choices map to the expected roles", () => {
   assert.deepEqual(
     accounts.map((a) => a.id),

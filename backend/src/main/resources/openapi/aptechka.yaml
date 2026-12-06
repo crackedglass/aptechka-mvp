@@ -1,0 +1,2575 @@
+openapi: 3.0.3
+info:
+  title: Aptechka API
+  version: 0.0.1
+  description: Application API for care circles, medicine stock, courses, vital readings and occurrence tracking.
+    The deployed backend supplies a guest identity for incoming requests. Operations on existing profiles apply
+    membership and role permissions.
+servers:
+  - url: /
+tags:
+  - name: Auth
+  - name: Patient
+  - name: Course
+  - name: Health
+  - name: Signal
+  - name: Stock
+  - name: Tracking
+paths:
+  /api/auth/register:
+    post:
+      tags:
+        - Auth
+      operationId: register
+      summary: Register an account
+      description: Creates an account. The current request identity remains the guest account.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '201':
+          description: Resource created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserView'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/me:
+    get:
+      tags:
+        - Auth
+      operationId: me
+      summary: Get the current user and care memberships
+      description: Returns the identity used by this deployment, including the guest account.
+      x-spring-provide-args: &current-user
+        - '@org.springframework.security.core.annotation.AuthenticationPrincipal ru.aptechka.backend.account.CurrentUser
+          currentUser'
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeView'
+  /api/patients:
+    post:
+      tags:
+        - Patient
+      operationId: createPatient
+      summary: Create a patient in the care circle
+      x-spring-provide-args: *current-user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatePatientRequest'
+      responses:
+        '201':
+          description: Resource created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PatientView'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /api/patients/{patientId}:
+    get:
+      tags:
+        - Patient
+      operationId: getPatient
+      summary: Get a patient in the care circle
+      description: Requires the VIEW_PLAN permission for this patient.
+      x-spring-provide-args: *current-user
+      parameters:
+        - $ref: '#/components/parameters/patientId'
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PatientView'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags:
+        - Patient
+      operationId: updatePatient
+      summary: Update a patient in the care circle
+      description: Requires the MANAGE permission for this patient.
+      x-spring-provide-args: *current-user
+      parameters:
+        - $ref: '#/components/parameters/patientId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdatePatientRequest'
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PatientView'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/patients/{patientId}/members:
+    get:
+      tags:
+        - Patient
+      operationId: listMembers
+      summary: List care circle members
+      description: Requires the VIEW_ALL permission for this patient.
+      x-spring-provide-args: *current-user
+      parameters:
+        - $ref: '#/components/parameters/patientId'
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MemberView'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags:
+        - Patient
+      operationId: addMember
+      summary: Add an existing account to the care circle
+      description: Requires the MANAGE permission for this patient.
+      x-spring-provide-args: *current-user
+      parameters:
+        - $ref: '#/components/parameters/patientId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddMemberRequest'
+      responses:
+        '201':
+          description: Resource created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemberView'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/patients/{patientId}/members/{memberId}:
+    put:
+      tags:
+        - Patient
+      operationId: updateMember
+      summary: Update a care circle member
+      description: Requires the MANAGE permission for this patient.
+      x-spring-provide-args: *current-user
+      parameters:
+        - $ref: '#/components/parameters/patientId'
+        - $ref: '#/components/parameters/memberId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateMemberRequest'
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemberView'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      tags:
+        - Patient
+      operationId: removeMember
+      summary: Remove a care circle member
+      description: Requires the MANAGE permission for this patient.
+      x-spring-provide-args: *current-user
+      parameters:
+        - $ref: '#/components/parameters/patientId'
+        - $ref: '#/components/parameters/memberId'
+      responses:
+        '204':
+          description: Operation completed with no response body
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/patients/{patientId}/courses:
+    get:
+      tags:
+        - Course
+      operationId: listCourses
+      summary: List treatment courses
+      description: Requires the VIEW_PLAN permission for this patient.
+      x-spring-provide-args: *current-user
+      parameters:
+        - $ref: '#/components/parameters/patientId'
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CourseView'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags:
+        - Course
+      operationId: createCourse
+      summary: Create a treatment course
+      description: Requires the MANAGE permission for this patient.
+      x-spring-provide-args: *current-user
+      parameters:
+        - $ref: '#/components/parameters/patientId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CourseRequest'
+      responses:
+        '201':
+          description: Resource created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CourseView'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/patients/{patientId}/courses/{courseId}/end:
+    post:
+      tags:
+        - Course
+      operationId: endCourse
+      summary: End a treatment course
+      description: Requires the MANAGE permission for this patient.
+      x-spring-provide-args: *current-user
+      parameters:
+        - $ref: '#/components/parameters/patientId'
+        - $ref: '#/components/parameters/courseId'
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CourseView'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/patients/{patientId}/schedule:
+    get:
+      tags:
+        - Course
+      operationId: getSchedule
+      summary: Get doses scheduled for a day
+      description: Requires the VIEW_PLAN permission for this patient. Omit date to use today in the configured
+        application time zone.
+      x-spring-provide-args: *current-user
+      parameters:
+        - $ref: '#/components/parameters/patientId'
+        - name: date
+          in: query
+          description: Calendar date.
+          required: false
+          schema: {type: string, format: date}
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DoseView'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/patients/{patientId}/doses:
+    post:
+      tags:
+        - Course
+      operationId: markDose
+      summary: Mark a dose as taken or skipped
+      description: Requires the MARK_DOSE permission for this patient.
+      x-spring-provide-args: *current-user
+      parameters:
+        - $ref: '#/components/parameters/patientId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MarkRequest'
+      responses:
+        '201':
+          description: Resource created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DoseView'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/patients/{patientId}/doses/{logId}:
+    delete:
+      tags:
+        - Course
+      operationId: unmarkDose
+      summary: Remove a dose mark
+      description: Requires the MARK_DOSE permission for this patient.
+      x-spring-provide-args: *current-user
+      parameters:
+        - $ref: '#/components/parameters/patientId'
+        - $ref: '#/components/parameters/logId'
+      responses:
+        '204':
+          description: Operation completed with no response body
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/patients/{patientId}/shopping:
+    get:
+      tags:
+        - Course
+      operationId: getShoppingList
+      summary: List medication shortages
+      description: Requires the VIEW_PLAN permission for this patient.
+      x-spring-provide-args: *current-user
+      parameters:
+        - $ref: '#/components/parameters/patientId'
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ShoppingItem'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/patients/{patientId}/vitals:
+    get:
+      tags:
+        - Health
+      operationId: listVitals
+      summary: List vital readings
+      description: Requires the VIEW_ALL permission for this patient.
+      x-spring-provide-args: *current-user
+      parameters:
+        - $ref: '#/components/parameters/patientId'
+        - name: type
+          in: query
+          description: Filter by vital type.
+          required: false
+          schema:
+            $ref: '#/components/schemas/VitalType'
+        - name: days
+          in: query
+          description: Number of days to include.
+          required: false
+          schema: {type: integer, format: int32, default: 30, minimum: 1, maximum: 365}
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ReadingView'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags:
+        - Health
+      operationId: recordVital
+      summary: Record a vital reading
+      description: Requires the RECORD_VITALS permission for this patient.
+      x-spring-provide-args: *current-user
+      parameters:
+        - $ref: '#/components/parameters/patientId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReadingRequest'
+      responses:
+        '201':
+          description: Resource created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReadingView'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/patients/{patientId}/vital-thresholds:
+    get:
+      tags:
+        - Health
+      operationId: listVitalThresholds
+      summary: List vital thresholds
+      description: Requires the VIEW_ALL permission for this patient.
+      x-spring-provide-args: *current-user
+      parameters:
+        - $ref: '#/components/parameters/patientId'
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ThresholdView'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/patients/{patientId}/vital-thresholds/{type}:
+    put:
+      tags:
+        - Health
+      operationId: setVitalThreshold
+      summary: Set a custom vital threshold
+      description: Requires the MANAGE permission for this patient.
+      x-spring-provide-args: *current-user
+      parameters:
+        - $ref: '#/components/parameters/patientId'
+        - $ref: '#/components/parameters/type'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ThresholdRequest'
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ThresholdView'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags:
+        - Health
+      operationId: resetVitalThreshold
+      summary: Restore the default vital threshold
+      description: Requires the MANAGE permission for this patient.
+      x-spring-provide-args: *current-user
+      parameters:
+        - $ref: '#/components/parameters/patientId'
+        - $ref: '#/components/parameters/type'
+      responses:
+        '204':
+          description: Operation completed with no response body
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/patients/{patientId}/help-requests:
+    post:
+      tags:
+        - Health
+      operationId: requestHelp
+      summary: Request help
+      description: Requires the REQUEST_HELP permission for this patient.
+      x-spring-provide-args: *current-user
+      parameters:
+        - $ref: '#/components/parameters/patientId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HelpRequestBody'
+      responses:
+        '201':
+          description: Resource created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HelpView'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/patients/{patientId}/help-requests/{requestId}/resolve:
+    post:
+      tags:
+        - Health
+      operationId: resolveHelp
+      summary: Resolve a help request
+      description: Requires the RESOLVE_HELP permission for this patient.
+      x-spring-provide-args: *current-user
+      parameters:
+        - $ref: '#/components/parameters/patientId'
+        - $ref: '#/components/parameters/requestId'
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HelpView'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/patients/{patientId}/signals:
+    get:
+      tags:
+        - Signal
+      operationId: listSignals
+      summary: List signals for a patient
+      description: Requires the VIEW_ALL permission for this patient.
+      x-spring-provide-args: *current-user
+      parameters:
+        - $ref: '#/components/parameters/patientId'
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Signal'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/patients/{patientId}/summary:
+    get:
+      tags:
+        - Signal
+      operationId: getSummary
+      summary: Get today’s summary, signals and latest vital readings
+      description: Requires the VIEW_ALL permission for this patient.
+      x-spring-provide-args: *current-user
+      parameters:
+        - $ref: '#/components/parameters/patientId'
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Summary'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/patients/{patientId}/stock:
+    get:
+      tags:
+        - Stock
+      operationId: listStock
+      summary: List items in the medicine cabinet
+      description: Requires the VIEW_PLAN permission for this patient.
+      x-spring-provide-args: *current-user
+      parameters:
+        - $ref: '#/components/parameters/patientId'
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/StockView'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags:
+        - Stock
+      operationId: addStockItem
+      summary: Add an item to the medicine cabinet
+      description: Requires the EDIT_STOCK permission for this patient.
+      x-spring-provide-args: *current-user
+      parameters:
+        - $ref: '#/components/parameters/patientId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StockRequest'
+      responses:
+        '201':
+          description: Resource created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockView'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/patients/{patientId}/stock/{itemId}:
+    put:
+      tags:
+        - Stock
+      operationId: updateStockItem
+      summary: Update an item in the medicine cabinet
+      description: Requires the EDIT_STOCK permission for this patient.
+      x-spring-provide-args: *current-user
+      parameters:
+        - $ref: '#/components/parameters/patientId'
+        - $ref: '#/components/parameters/itemId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StockRequest'
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockView'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags:
+        - Stock
+      operationId: deleteStockItem
+      summary: Remove an item from the medicine cabinet
+      description: Requires the EDIT_STOCK permission for this patient.
+      x-spring-provide-args: *current-user
+      parameters:
+        - $ref: '#/components/parameters/patientId'
+        - $ref: '#/components/parameters/itemId'
+      responses:
+        '204':
+          description: Operation completed with no response body
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/patients/{patientId}/stock/scan:
+    post:
+      tags:
+        - Stock
+      operationId: scanStockCode
+      summary: Look up a barcode or Data Matrix code
+      description: Requires the EDIT_STOCK permission for this patient.
+      x-spring-provide-args: *current-user
+      parameters:
+        - $ref: '#/components/parameters/patientId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScanRequest'
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScanResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/tracking/patients:
+    get:
+      tags:
+        - Tracking
+      operationId: listTrackingPatients
+      summary: List accessible tracking profiles
+      x-spring-provide-args: *current-user
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Profile'
+    post:
+      tags:
+        - Tracking
+      operationId: createTrackingPatient
+      summary: Create a tracking profile
+      x-spring-provide-args: *current-user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProfileInput'
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/tracking/patients/{patient}:
+    put:
+      tags:
+        - Tracking
+      operationId: updateTrackingPatient
+      summary: Update a tracking profile
+      description: Requires the tracking profile manager.
+      x-spring-provide-args: *current-user
+      parameters:
+        - $ref: '#/components/parameters/patient'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProfileInput'
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/tracking/patients/{patient}/invitations:
+    get:
+      tags:
+        - Tracking
+      operationId: listInvitations
+      summary: List tracking invitations
+      description: Requires the tracking profile manager.
+      x-spring-provide-args: *current-user
+      parameters:
+        - $ref: '#/components/parameters/patient'
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Invitation'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags:
+        - Tracking
+      operationId: createInvitation
+      summary: Invite a caregiver or patient
+      description: Requires the tracking profile manager.
+      x-spring-provide-args: *current-user
+      parameters:
+        - $ref: '#/components/parameters/patient'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InviteInput'
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InviteResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/tracking/patients/{patient}/invitations/{invitation}:
+    delete:
+      tags:
+        - Tracking
+      operationId: revokeInvitation
+      summary: Revoke a pending invitation
+      description: Requires the tracking profile manager.
+      x-spring-provide-args: *current-user
+      parameters:
+        - $ref: '#/components/parameters/patient'
+        - $ref: '#/components/parameters/invitation'
+      responses:
+        '200':
+          description: Successful operation
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/tracking/invitations/accept:
+    post:
+      tags:
+        - Tracking
+      operationId: acceptInvitation
+      summary: Accept an invitation addressed to the current account
+      x-spring-provide-args: *current-user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Acceptance'
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/tracking/patients/{patient}/caregiver:
+    delete:
+      tags:
+        - Tracking
+      operationId: revokeCaregiver
+      summary: Remove a caregiver from a tracking profile
+      description: Requires the tracking profile manager.
+      x-spring-provide-args: *current-user
+      parameters:
+        - $ref: '#/components/parameters/patient'
+      responses:
+        '200':
+          description: Successful operation
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/tracking/patients/{patient}/day:
+    get:
+      tags:
+        - Tracking
+      operationId: getTrackingDay
+      summary: Get a day of tracking occurrences
+      description: Requires access to the tracking profile. Omit date to use today in the patient profile’s time
+        zone.
+      x-spring-provide-args: *current-user
+      parameters:
+        - $ref: '#/components/parameters/patient'
+        - name: date
+          in: query
+          description: Calendar date.
+          required: false
+          schema: {type: string, format: date}
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DayView'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/tracking/patients/{patient}/plans:
+    get:
+      tags:
+        - Tracking
+      operationId: listTrackingPlans
+      summary: List active tracking plans
+      description: Requires the tracking profile manager.
+      x-spring-provide-args: *current-user
+      parameters:
+        - $ref: '#/components/parameters/patient'
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Version'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags:
+        - Tracking
+      operationId: changePlan
+      summary: Create, revise or stop a tracking plan
+      description: Requires the tracking profile manager. Use a new requestId for each change. To create a plan,
+        supply instruction. To revise a plan, supply plan, version and effective from the preview along with instruction.
+        To stop a plan, supply plan, version, effective and stop=true.
+      x-spring-provide-args: *current-user
+      parameters:
+        - $ref: '#/components/parameters/patient'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlanInput'
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Result'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/tracking/patients/{patient}/stock:
+    get:
+      tags: [Tracking]
+      operationId: listTrackingStock
+      x-spring-provide-args: *current-user
+      parameters:
+        - $ref: "#/components/parameters/patient"
+      responses:
+        "200":
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: "#/components/schemas/StockLot"}
+    post:
+      tags: [Tracking]
+      operationId: addTrackingStock
+      x-spring-provide-args: *current-user
+      parameters:
+        - $ref: "#/components/parameters/patient"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/StockInput"}
+      responses:
+        "200":
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Result"
+  /api/tracking/patients/{patient}/chat:
+    get:
+      tags: [Tracking]
+      operationId: listTrackingMessages
+      x-spring-provide-args: *current-user
+      parameters:
+        - $ref: "#/components/parameters/patient"
+      responses:
+        "200":
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: "#/components/schemas/CareMessage"}
+    post:
+      tags: [Tracking]
+      operationId: sendTrackingMessage
+      x-spring-provide-args: *current-user
+      parameters:
+        - $ref: "#/components/parameters/patient"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/MessageInput"}
+      responses:
+        "200":
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Result"
+  /api/tracking/patients/{patient}/report:
+    get:
+      tags: [Tracking]
+      operationId: getTrackingReport
+      x-spring-provide-args: *current-user
+      parameters:
+        - $ref: "#/components/parameters/patient"
+        - name: days
+          in: query
+          required: true
+          schema: {type: integer, minimum: 1, maximum: 30}
+      responses:
+        "200":
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: "#/components/schemas/DayView"}
+  /api/tracking/patients/{patient}/claims:
+    get:
+      tags:
+        - Tracking
+      operationId: listTrackingClaims
+      summary: List claimed tracking occurrences
+      description: Requires the tracking profile manager.
+      x-spring-provide-args: *current-user
+      parameters:
+        - $ref: '#/components/parameters/patient'
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/OccurrenceView'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/tracking/patients/{patient}/plans/{plan}/preview:
+    get:
+      tags:
+        - Tracking
+      operationId: previewPlanChange
+      summary: Preview a plan change
+      description: Requires the tracking profile manager. Returns the current plan version and the claimed or reported
+        occurrences relevant to a change.
+      x-spring-provide-args: *current-user
+      parameters:
+        - $ref: '#/components/parameters/patient'
+        - $ref: '#/components/parameters/plan'
+        - name: effective
+          in: query
+          description: Requested effective instant for the plan change.
+          required: true
+          schema: {type: string, format: date-time}
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Preview'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/tracking/patients/{patient}/occurrences:
+    post:
+      tags:
+        - Tracking
+      operationId: changeOccurrence
+      summary: Apply an action to a tracking occurrence
+      description: Requires access to the tracking profile. Use the occurrence ID from the day view and a new requestId.
+        RELEASE and TAKEOVER require the expected handler. TAKEOVER, CORRECT and RETRACT require a reason. REPORT
+        and CORRECT require a factual time. An additional REPORT on a completed occurrence requires its completion
+        revision as acknowledgment. CORRECT and RETRACT also require the author and latest report revision. Only
+        the manager can CANCEL or REOPEN.
+      x-spring-provide-args: *current-user
+      parameters:
+        - $ref: '#/components/parameters/patient'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OccurrenceInput'
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Result'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/tracking/patients/{patient}/inbox:
+    get:
+      tags:
+        - Tracking
+      operationId: listInbox
+      summary: List tracking inbox notifications
+      description: Requires the tracking profile manager.
+      x-spring-provide-args: *current-user
+      parameters:
+        - $ref: '#/components/parameters/patient'
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Notice'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/tracking/patients/{patient}/inbox/{notification}:
+    put:
+      tags:
+        - Tracking
+      operationId: updateInboxNotification
+      summary: Set a tracking notification’s read state
+      description: Requires the tracking profile manager. Use a new requestId per change. Omitting read marks the
+        notification unread.
+      x-spring-provide-args: *current-user
+      parameters:
+        - $ref: '#/components/parameters/patient'
+        - $ref: '#/components/parameters/notification'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReadInput'
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Result'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+components:
+  parameters:
+    patientId:
+      description: Identifier of the patient in the care circle.
+      name: patientId
+      in: path
+      required: true
+      schema: {type: string, format: uuid}
+    memberId:
+      description: Identifier of the care circle membership.
+      name: memberId
+      in: path
+      required: true
+      schema: {type: string, format: uuid}
+    courseId:
+      description: Identifier of the medication course.
+      name: courseId
+      in: path
+      required: true
+      schema: {type: string, format: uuid}
+    logId:
+      description: Identifier of the dose log entry.
+      name: logId
+      in: path
+      required: true
+      schema: {type: string, format: uuid}
+    type:
+      description: Type of vital sign whose thresholds are addressed.
+      name: type
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/VitalType'
+    requestId:
+      description: Identifier of the help request.
+      name: requestId
+      in: path
+      required: true
+      schema: {type: string, format: uuid}
+    itemId:
+      description: Identifier of the stock item.
+      name: itemId
+      in: path
+      required: true
+      schema: {type: string, format: uuid}
+    patient:
+      description: Identifier of the patient tracking profile.
+      name: patient
+      in: path
+      required: true
+      schema: {type: string, format: uuid}
+    invitation:
+      description: Identifier of the invitation to the tracking profile.
+      name: invitation
+      in: path
+      required: true
+      schema: {type: string, format: uuid}
+    plan:
+      description: Identifier of the medication or procedure plan.
+      name: plan
+      in: path
+      required: true
+      schema: {type: string, format: uuid}
+    notification:
+      description: Identifier of the tracking notification.
+      name: notification
+      in: path
+      required: true
+      schema: {type: integer, format: int64}
+  responses:
+    BadRequest:
+      description: Invalid parameters or request body
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+    Forbidden:
+      description: Insufficient permissions for this operation
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+    NotFound:
+      description: Resource does not exist or is hidden from the current user
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+    Conflict:
+      description: The operation conflicts with the current state
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+  schemas:
+    StockInput:
+      type: object
+      required: [requestId, name, quantity, unit]
+      properties:
+        requestId: {type: string, format: uuid}
+        name: {type: string, maxLength: 200}
+        quantity: {type: integer, minimum: 1}
+        unit: {type: string, maxLength: 60}
+    MessageInput:
+      type: object
+      required: [requestId, text]
+      properties:
+        requestId: {type: string, format: uuid}
+        text: {type: string, maxLength: 2000}
+    StockLot:
+      type: object
+      required: [id, name, quantity, unit]
+      properties:
+        id: {type: integer, format: int64}
+        name: {type: string}
+        quantity: {type: integer}
+        unit: {type: string}
+    CareMessage:
+      type: object
+      required: [id, author, authorName, recorded, text]
+      properties:
+        id: {type: integer, format: int64}
+        author: {type: string, format: uuid}
+        authorName: {type: string}
+        recorded: {type: string, format: date-time}
+        text: {type: string}
+    Acceptance:
+      type: object
+      required:
+        - token
+      properties:
+        token: {type: string, minLength: 1, maxLength: 100, description: Invitation token issued when the invitation was created.}
+    Action:
+      type: string
+      enum:
+        - CLAIM
+        - RELEASE
+        - TAKEOVER
+        - REPORT
+        - CORRECT
+        - RETRACT
+        - CANCEL
+        - REOPEN
+    AddMemberRequest:
+      type: object
+      required:
+        - email
+        - role
+      properties:
+        email: {type: string, format: email, minLength: 1, pattern: \S, description: Email address of the account to add to the care circle.}
+        role:
+          description: Role to assign to the new care circle member.
+          type: string
+          enum:
+            - CAREGIVER
+            - FAMILY
+            - PATIENT
+        relation: {type: string, nullable: true, maxLength: 60, description: Relationship of the new member to the patient.}
+    CareRole:
+      type: string
+      enum:
+        - OWNER
+        - CAREGIVER
+        - FAMILY
+        - PATIENT
+    CourseRequest:
+      type: object
+      required:
+        - title
+        - startDate
+        - meds
+      properties:
+        title: {type: string, minLength: 1, pattern: \S, maxLength: 200, description: Display title of the medication course.}
+        startDate: {type: string, format: date, description: First calendar day of the course.}
+        source: {type: string, nullable: true, maxLength: 200, description: Source of the treatment instructions.}
+        meds:
+          description: Medications and dosing schedules included in the course.
+          type: array
+          items:
+            $ref: '#/components/schemas/MedRequest'
+          minItems: 1
+          maxItems: 20
+    CourseView:
+      type: object
+      required:
+        - id
+        - title
+        - startDate
+        - lastDay
+        - source
+        - active
+        - endedOn
+        - meds
+      properties:
+        id: {type: string, format: uuid, description: Unique identifier of the medication course.}
+        title: {type: string, description: Display title of the medication course.}
+        startDate: {type: string, format: date, description: First calendar day of the course.}
+        lastDay: {type: string, format: date, description: 'Last scheduled day across the course medications, capped by the early end date if applicable.'}
+        source: {type: string, nullable: true, description: Source of the treatment instructions.}
+        active: {type: boolean, description: Whether the course is enabled for scheduling.}
+        endedOn: {type: string, format: date, nullable: true, description: 'Date on which the course was explicitly ended, if applicable.'}
+        meds:
+          description: Saved medications and dosing schedules in the course.
+          type: array
+          items:
+            $ref: '#/components/schemas/MedView'
+    CreatePatientRequest:
+      type: object
+      required:
+        - name
+      properties:
+        name: {type: string, minLength: 1, pattern: \S, maxLength: 100, description: Display name of the patient.}
+        birthYear: {type: integer, format: int32, nullable: true, minimum: 1900, maximum: 2100, description: 'Patient''s year of birth, if known.'}
+        notes: {type: string, nullable: true, maxLength: 1000, description: Additional notes about the patient.}
+        graceMinutes:
+          description: Minutes after the scheduled dose time before an unmarked dose becomes overdue. Defaults to 30 when omitted or null.
+          type: integer
+          format: int32
+          nullable: true
+          minimum: 5
+          maximum: 240
+          default: 30
+        relation: {type: string, nullable: true, maxLength: 60, description: Relationship of the profile creator to the patient.}
+    DayOfWeek:
+      type: string
+      enum:
+        - MONDAY
+        - TUESDAY
+        - WEDNESDAY
+        - THURSDAY
+        - FRIDAY
+        - SATURDAY
+        - SUNDAY
+    DayView:
+      type: object
+      required:
+        - date
+        - today
+        - occurrences
+      properties:
+        date: {type: string, format: date, description: Calendar date selected for the occurrence list.}
+        today: {type: string, format: date, description: Current calendar date in the patient's time zone.}
+        occurrences:
+          description: Scheduled occurrences on the selected date.
+          type: array
+          items:
+            $ref: '#/components/schemas/OccurrenceView'
+    DoseStatus:
+      type: string
+      enum:
+        - TAKEN
+        - SKIPPED
+        - PLANNED
+        - DUE
+        - OVERDUE
+    DoseView:
+      type: object
+      required:
+        - courseId
+        - courseTitle
+        - courseMedId
+        - name
+        - strength
+        - form
+        - unit
+        - dose
+        - medNote
+        - date
+        - time
+        - status
+        - logId
+        - markedByName
+        - markedByRole
+        - markedAt
+        - note
+        - consumedFromStock
+      properties:
+        courseId: {type: string, format: uuid, description: Identifier of the course containing this dose.}
+        courseTitle: {type: string, description: Display title of the course containing this dose.}
+        courseMedId: {type: string, format: uuid, description: Identifier of the medication entry within the course.}
+        name: {type: string, description: Medication name.}
+        strength: {type: string, description: 'Medication strength, such as 500 mg.'}
+        form: {type: string, description: 'Dosage form, such as tablet or solution.'}
+        unit: {type: string, description: Unit in which the dose is measured.}
+        dose: {type: number, description: 'Amount scheduled for one administration, in the specified unit.'}
+        medNote: {type: string, nullable: true, description: Instructions or notes attached to the course medication.}
+        date: {type: string, format: date, description: Scheduled calendar date of the dose.}
+        time: {type: string, description: Scheduled local time of the dose in HH:mm format.}
+        status:
+          description: Current dose status, derived from the schedule and any recorded mark.
+          allOf:
+            - $ref: '#/components/schemas/DoseStatus'
+        logId: {type: string, format: uuid, nullable: true, description: 'Identifier of the dose log entry, if a mark was recorded.'}
+        markedByName: {type: string, nullable: true, description: 'Display name of the person who recorded the dose mark, when available.'}
+        markedByRole:
+          description: Care circle role recorded for the person who marked the dose, when available.
+          type: string
+          enum:
+            - OWNER
+            - CAREGIVER
+            - FAMILY
+            - PATIENT
+            - null
+          nullable: true
+        markedAt: {type: string, format: date-time, nullable: true, description: Time at which the dose mark was recorded.}
+        note: {type: string, nullable: true, description: Note supplied with the dose mark.}
+        consumedFromStock: {type: boolean, description: Whether marking the dose as taken deducted the medication from stock.}
+    HelpRequestBody:
+      type: object
+      properties:
+        message: {type: string, nullable: true, maxLength: 300, description: Optional message describing what help is needed.}
+    HelpView:
+      type: object
+      required:
+        - id
+        - message
+        - createdAt
+        - createdByName
+        - resolvedAt
+        - resolvedByName
+      properties:
+        id: {type: string, format: uuid, description: Unique identifier of the help request.}
+        message: {type: string, nullable: true, description: Message supplied when the help request was created.}
+        createdAt: {type: string, format: date-time, description: Time at which the help request was created.}
+        createdByName: {type: string, description: Display name of the person who requested help.}
+        resolvedAt: {type: string, format: date-time, nullable: true, description: 'Time at which the request was resolved, if applicable.'}
+        resolvedByName: {type: string, nullable: true, description: 'Display name of the person who resolved the request, when available.'}
+    Instruction:
+      type: object
+      required:
+        - kind
+        - title
+        - dose
+        - unit
+        - instructions
+        - start
+        - end
+        - weekdays
+        - times
+      properties:
+        kind:
+          description: Whether the plan schedules medication or a procedure.
+          allOf:
+            - $ref: '#/components/schemas/Kind'
+        title: {type: string, minLength: 1, maxLength: 200, description: Display title of the medication or procedure.}
+        dose: {type: number, nullable: true, description: Positive dose required for medication.}
+        unit:
+          type: string
+          nullable: true
+          description: Required for medication, up to 60 characters.
+        instructions:
+          type: string
+          nullable: true
+          description: Required for procedures, up to 4000 characters.
+        start: {type: string, format: date, description: First eligible calendar date in the patient's time zone.}
+        end: {type: string, format: date, nullable: true, description: 'Last eligible calendar date, inclusive. Null leaves the end date open.'}
+        weekdays:
+          type: array
+          items:
+            $ref: '#/components/schemas/DayOfWeek'
+          uniqueItems: true
+          description: Leave empty for a one-time occurrence.
+        times:
+          description: Local times at which occurrences are scheduled on each eligible day.
+          type: array
+          items:
+            type: string
+            example: 09:30
+            description: Local wall-clock time in ISO 8601 format.
+          minItems: 1
+          maxItems: 1440
+          uniqueItems: true
+    Invitation:
+      type: object
+      required:
+        - id
+        - patient
+        - role
+        - email
+        - expires
+        - state
+      properties:
+        id: {type: string, format: uuid, description: Unique identifier of the invitation.}
+        patient: {type: string, format: uuid, description: Identifier of the tracking profile the invitation grants access to.}
+        role:
+          description: Tracking role granted upon acceptance.
+          allOf:
+            - $ref: '#/components/schemas/Role'
+        email: {type: string, description: Email address of the invited account.}
+        expires: {type: string, format: date-time, description: Expiration time of the invitation. Acceptance must happen before this time.}
+        state:
+          description: Lifecycle state of the invitation.
+          type: string
+          enum:
+            - PENDING
+            - ACCEPTED
+            - SUPERSEDED
+            - REVOKED
+    InviteInput:
+      type: object
+      required:
+        - role
+        - email
+      properties:
+        role:
+          description: Tracking role to offer to the invited person.
+          type: string
+          enum:
+            - CAREGIVER
+            - PATIENT
+        email: {type: string, format: email, maxLength: 254, description: Email address of the account to invite.}
+    InviteResult:
+      type: object
+      required:
+        - invitation
+        - token
+      properties:
+        invitation:
+          description: Details of the newly created invitation.
+          allOf:
+            - $ref: '#/components/schemas/Invitation'
+        token: {type: string, description: Token used by the invited account to accept the invitation.}
+    Kind:
+      type: string
+      enum:
+        - MEDICATION
+        - PROCEDURE
+    MarkRequest:
+      type: object
+      required:
+        - courseMedId
+        - date
+        - time
+        - status
+      properties:
+        courseMedId: {type: string, format: uuid, description: Identifier of the course medication whose dose is being marked.}
+        date: {type: string, format: date, description: Scheduled calendar date identifying the dose.}
+        time: {type: string, pattern: '^\d{2}:\d{2}$', description: 'Scheduled local time identifying the dose, in HH:mm format.'}
+        status:
+          description: Whether the scheduled dose was taken or skipped.
+          type: string
+          enum:
+            - TAKEN
+            - SKIPPED
+        note: {type: string, nullable: true, maxLength: 200, description: Optional note about the dose outcome.}
+    MatchSource:
+      type: string
+      enum:
+        - STOCK
+        - CATALOG
+        - NONE
+    MeView:
+      type: object
+      required:
+        - id
+        - email
+        - displayName
+        - patients
+      properties:
+        id: {type: string, format: uuid, description: Identifier of the current user account.}
+        email: {type: string, description: Email address of the current user account.}
+        displayName: {type: string, description: Display name of the current user.}
+        patients:
+          description: Care circle memberships of the current user.
+          type: array
+          items:
+            $ref: '#/components/schemas/MembershipView'
+    MedRequest:
+      type: object
+      required:
+        - name
+        - strength
+        - form
+        - unit
+        - dose
+        - times
+        - days
+      properties:
+        name: {type: string, minLength: 1, pattern: \S, maxLength: 100, description: Medication name.}
+        strength: {type: string, minLength: 1, pattern: \S, maxLength: 50, description: 'Medication strength, such as 500 mg.'}
+        form: {type: string, minLength: 1, pattern: \S, maxLength: 30, description: 'Dosage form, such as tablet or solution.'}
+        unit: {type: string, minLength: 1, pattern: \S, maxLength: 20, description: Unit in which the dose is measured.}
+        dose: {type: number, minimum: 0, maximum: 20, exclusiveMinimum: true, description: 'Amount per scheduled administration, in the specified unit.'}
+        times:
+          description: Daily local administration times in HH:mm format.
+          type: array
+          items: {type: string, pattern: '^\d{2}:\d{2}$'}
+          minItems: 1
+          maxItems: 8
+          uniqueItems: true
+        days: {type: integer, format: int32, minimum: 1, maximum: 90, description: Number of consecutive treatment days starting on the course start date.}
+        note: {type: string, nullable: true, maxLength: 200, description: Optional instructions or notes for this medication.}
+    MedView:
+      type: object
+      required:
+        - id
+        - name
+        - strength
+        - form
+        - unit
+        - dose
+        - times
+        - days
+        - note
+        - lastDay
+      properties:
+        id: {type: string, format: uuid, description: Identifier of the medication entry within the course.}
+        name: {type: string, description: Medication name.}
+        strength: {type: string, description: 'Medication strength, such as 500 mg.'}
+        form: {type: string, description: 'Dosage form, such as tablet or solution.'}
+        unit: {type: string, description: Unit in which the dose is measured.}
+        dose: {type: number, description: 'Amount per scheduled administration, in the specified unit.'}
+        times:
+          description: Daily local administration times in HH:mm format.
+          type: array
+          items: {type: string}
+        days: {type: integer, format: int32, description: Number of consecutive treatment days starting on the course start date.}
+        note: {type: string, nullable: true, description: Optional instructions or notes for this medication.}
+        lastDay: {type: string, format: date, description: Last scheduled calendar day for this medication.}
+    MemberView:
+      type: object
+      required:
+        - id
+        - userId
+        - displayName
+        - email
+        - role
+        - relation
+      properties:
+        id: {type: string, format: uuid, description: Identifier of the care circle membership.}
+        userId: {type: string, format: uuid, description: Identifier of the user account linked to the membership.}
+        displayName: {type: string, description: Display name of the member.}
+        email: {type: string, description: Email address of the member's account.}
+        role:
+          description: Role of the member in the patient's care circle.
+          allOf:
+            - $ref: '#/components/schemas/CareRole'
+        relation: {type: string, nullable: true, description: Relationship of the member to the patient.}
+    MembershipView:
+      type: object
+      required:
+        - patientId
+        - patientName
+        - role
+        - relation
+        - permissions
+      properties:
+        patientId: {type: string, format: uuid, description: Identifier of the patient linked to the membership.}
+        patientName: {type: string, description: Display name of the patient linked to the membership.}
+        role:
+          description: Current user's role in this patient's care circle.
+          allOf:
+            - $ref: '#/components/schemas/CareRole'
+        relation: {type: string, nullable: true, description: Relationship of the current user to the patient.}
+        permissions:
+          description: Permissions granted to the current user for this patient.
+          type: array
+          items:
+            $ref: '#/components/schemas/Permission'
+          uniqueItems: true
+    Notice:
+      type: object
+      required:
+        - id
+        - kind
+        - slot
+        - title
+        - recorded
+        - read
+      properties:
+        id: {type: integer, format: int64, description: Unique identifier of the tracking notification.}
+        kind:
+          description: Event that triggered the notification, either a report for a previous day or retraction of the last valid report.
+          type: string
+          enum:
+            - PREVIOUS_DAY
+            - LAST_RETRACTED
+        slot:
+          description: Scheduled occurrence associated with the notification.
+          allOf:
+            - $ref: '#/components/schemas/Slot'
+        title: {type: string, description: Title of the medication or procedure associated with the notification.}
+        recorded: {type: string, format: date-time, description: Time at which the triggering action was recorded.}
+        read: {type: boolean, description: Whether the notification has been marked as read.}
+    OccurrenceInput:
+      type: object
+      required:
+        - requestId
+        - day
+        - occurrence
+        - action
+      properties:
+        requestId: {type: string, format: uuid, description: Client-generated idempotency key for this occurrence action.}
+        day: {type: string, format: date, description: Scheduled calendar date used to look up the occurrence.}
+        occurrence: {type: string, minLength: 1, maxLength: 100, description: Occurrence identifier returned in the day view.}
+        action:
+          description: Action to apply to the scheduled occurrence.
+          allOf:
+            - $ref: '#/components/schemas/Action'
+        actual: {type: string, format: date-time, nullable: true, description: Actual execution time for REPORT or CORRECT. It must be at or before the current time.}
+        reason: {type: string, nullable: true, maxLength: 1000, description: 'Reason for the action. Required for TAKEOVER, CORRECT, and RETRACT.'}
+        acknowledgment: {type: integer, format: int64, nullable: true, description: Completion revision observed by the caller when reporting an already completed occurrence.}
+        author: {type: string, format: uuid, nullable: true, description: Identifier of the report author for CORRECT or RETRACT. It must match the caller.}
+        reportRevision: {type: integer, format: int64, nullable: true, description: Latest report revision observed by the caller for CORRECT or RETRACT.}
+        expectedHandler:
+          description: Handler snapshot observed by the caller for RELEASE or TAKEOVER.
+          type: object
+          required:
+            - actor
+            - name
+            - since
+            - revision
+          properties:
+            actor: {type: string, format: uuid, description: Identifier of the user shown as the handler.}
+            name: {type: string, description: Display name of the user shown as the handler.}
+            since: {type: string, format: date-time, description: Time at which the observed handler took responsibility.}
+            revision: {type: integer, format: int64, description: Sequence number of the observed handler assignment.}
+          nullable: true
+    OccurrenceView:
+      type: object
+      required:
+        - id
+        - slot
+        - zone
+        - instruction
+        - status
+        - completedAt
+        - completionRevision
+        - handler
+        - reports
+      properties:
+        id: {type: string, description: 'Identifier of the occurrence, derived from the plan version and local date and time.'}
+        slot:
+          description: Scheduled position of the occurrence in a plan version.
+          allOf:
+            - $ref: '#/components/schemas/Slot'
+        zone: {type: string, description: IANA time zone used to schedule the occurrence.}
+        instruction:
+          description: Medication or procedure instructions from the occurrence's plan version.
+          allOf:
+            - $ref: '#/components/schemas/Instruction'
+        status:
+          description: Current status of the occurrence.
+          allOf:
+            - $ref: '#/components/schemas/Status'
+        completedAt: {type: string, format: date-time, nullable: true, description: 'Earliest execution time among valid reports, or null when there are no valid reports.'}
+        completionRevision: {type: integer, format: int64, description: 'Highest sequence number among the latest report revisions, or zero when there are no valid reports.'}
+        handler:
+          description: Current handler of the occurrence, if one is assigned.
+          type: object
+          required:
+            - actor
+            - name
+            - since
+            - revision
+          properties:
+            actor: {type: string, format: uuid, description: Identifier of the user responsible for the occurrence.}
+            name: {type: string, description: Display name of the handler.}
+            since: {type: string, format: date-time, description: Time at which the handler took responsibility.}
+            revision: {type: integer, format: int64, description: Sequence number of the handler assignment.}
+          nullable: true
+        reports:
+          type: array
+          items:
+            type: array
+            items:
+              $ref: '#/components/schemas/Revision'
+          description: Report revision history grouped by author and filtered by the viewer’s role.
+    PatientView:
+      type: object
+      required:
+        - id
+        - name
+        - birthYear
+        - notes
+        - graceMinutes
+        - myRole
+        - permissions
+      properties:
+        id: {type: string, format: uuid, description: Unique identifier of the patient.}
+        name: {type: string, description: Display name of the patient.}
+        birthYear: {type: integer, format: int32, nullable: true, description: 'Patient''s year of birth, if known.'}
+        notes: {type: string, nullable: true, description: Additional notes about the patient.}
+        graceMinutes: {type: integer, format: int32, description: Minutes after the scheduled dose time before an unmarked dose becomes overdue.}
+        myRole:
+          description: Current user's role in this patient's care circle.
+          allOf:
+            - $ref: '#/components/schemas/CareRole'
+        permissions:
+          description: Permissions granted to the current user for this patient.
+          type: array
+          items:
+            $ref: '#/components/schemas/Permission'
+          uniqueItems: true
+    Permission:
+      type: string
+      enum:
+        - VIEW_PLAN
+        - VIEW_ALL
+        - MANAGE
+        - MARK_DOSE
+        - EDIT_STOCK
+        - RECORD_VITALS
+        - REQUEST_HELP
+        - RESOLVE_HELP
+    PlanInput:
+      type: object
+      required:
+        - requestId
+      properties:
+        requestId: {type: string, format: uuid, description: Client-generated idempotency key for this plan change.}
+        plan: {type: string, format: uuid, nullable: true, description: Identifier of the plan to update or stop. Omit or use null to create a plan.}
+        version: {type: integer, format: int64, nullable: true, description: Current version of the existing plan as returned by the preview.}
+        effective: {type: string, format: date-time, nullable: true, description: Requested time for the update or stop. The server uses the current time if the requested time is past.}
+        stop: {type: boolean, nullable: true, description: Whether to stop the existing plan. Set to true to stop it.}
+        instruction:
+          description: Schedule and instructions for the new plan or replacement version. Required unless stopping the plan.
+          type: object
+          required:
+            - kind
+            - title
+            - dose
+            - unit
+            - instructions
+            - start
+            - end
+            - weekdays
+            - times
+          properties:
+            kind:
+              description: Whether the plan schedules medication or a procedure.
+              allOf:
+                - $ref: '#/components/schemas/Kind'
+            title: {type: string, description: Display title of the medication or procedure.}
+            dose: {type: number, nullable: true, description: Amount per occurrence. A positive amount is required for medication.}
+            unit: {type: string, nullable: true, description: Unit of the dose. Required for medication.}
+            instructions: {type: string, nullable: true, description: Directions for performing the procedure. Required for procedures.}
+            start: {type: string, format: date, description: First eligible calendar date in the patient's time zone.}
+            end: {type: string, format: date, nullable: true, description: 'Last eligible calendar date, inclusive. Null leaves the end date open.'}
+            weekdays:
+              description: Weekdays on which a recurring plan runs. Use an empty list for a one-time occurrence.
+              type: array
+              items:
+                $ref: '#/components/schemas/DayOfWeek'
+            times:
+              description: Local times at which occurrences are scheduled on each eligible day.
+              type: array
+              items:
+                type: string
+                example: 09:30
+                description: Local wall-clock time in ISO 8601 format.
+          nullable: true
+    Preview:
+      type: object
+      required:
+        - version
+        - effective
+        - reported
+        - claimed
+      properties:
+        version: {type: integer, format: int64, description: Current version of the plan to use when submitting the change.}
+        effective: {type: string, format: date-time, description: 'Effective time for the plan change, adjusted to the current time if the requested time is past.'}
+        reported:
+          description: Occurrences scheduled at or after the effective time that have report history.
+          type: array
+          items:
+            $ref: '#/components/schemas/OccurrenceView'
+        claimed:
+          description: Occurrences in this plan with an assigned handler.
+          type: array
+          items:
+            $ref: '#/components/schemas/OccurrenceView'
+    ProblemDetail:
+      type: object
+      description: RFC 9457 problem details.
+      required:
+        - type
+        - title
+        - status
+      properties:
+        type: {type: string, format: uri-reference, example: 'about:blank', description: URI reference identifying the problem type.}
+        title: {type: string, description: 'Short, human-readable summary of the problem type.'}
+        status: {type: integer, format: int32, description: HTTP status code associated with the problem.}
+        detail: {type: string, description: Human-readable explanation of this specific error.}
+        instance: {type: string, format: uri-reference, description: URI reference identifying the specific occurrence of the problem.}
+    Profile:
+      type: object
+      required:
+        - id
+        - name
+        - zone
+        - role
+        - caregiver
+        - patientLogin
+      properties:
+        id: {type: string, format: uuid, description: Unique identifier of the tracking profile.}
+        name: {type: string, description: Patient name displayed on the tracking profile.}
+        zone: {type: string, description: IANA time zone used to schedule occurrences and determine local dates.}
+        role:
+          description: Current user's role on this tracking profile.
+          allOf:
+            - $ref: '#/components/schemas/Role'
+        caregiver: {type: string, format: uuid, nullable: true, description: 'User identifier of the linked caregiver, when assigned and visible to the requester.'}
+        patientLogin: {type: string, format: uuid, nullable: true, description: 'User identifier of the account linked as the patient, when assigned and visible to the requester.'}
+    ProfileInput:
+      type: object
+      required:
+        - name
+        - zone
+      properties:
+        name: {type: string, minLength: 1, maxLength: 100, description: Patient name to display on the tracking profile.}
+        zone: {type: string, description: IANA time zone identifier., example: Europe/Moscow}
+    ReadInput:
+      type: object
+      required:
+        - requestId
+      properties:
+        requestId: {type: string, format: uuid, description: Client-generated idempotency key for changing the notification's read state.}
+        read: {type: boolean, default: false, description: Desired read state. Use true for read and false for unread.}
+    ReadingRequest:
+      type: object
+      required:
+        - type
+        - value1
+      properties:
+        type:
+          description: Type of vital sign being recorded.
+          allOf:
+            - $ref: '#/components/schemas/VitalType'
+        value1: {type: number, description: 'Primary measurement in the unit for the selected vital type. For blood pressure, this is the systolic reading.'}
+        value2:
+          type: number
+          nullable: true
+          description: Diastolic reading. Required for BLOOD_PRESSURE.
+        measuredAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: Defaults to the current instant when omitted or null.
+        note: {type: string, nullable: true, maxLength: 200, description: Optional note about the measurement.}
+    ReadingView:
+      type: object
+      required:
+        - id
+        - type
+        - label
+        - unit
+        - value1
+        - value2
+        - measuredAt
+        - recordedByName
+        - note
+        - outOfRange
+      properties:
+        id: {type: string, format: uuid, description: Unique identifier of the recorded measurement.}
+        type:
+          description: Type of vital sign measured.
+          allOf:
+            - $ref: '#/components/schemas/VitalType'
+        label: {type: string, description: Display label for the vital sign.}
+        unit: {type: string, description: Unit of measurement for the vital sign.}
+        value1: {type: number, description: 'Primary measurement in the unit for the selected vital type. For blood pressure, this is the systolic reading.'}
+        value2: {type: number, nullable: true, description: 'Secondary measurement, which holds the diastolic reading for blood pressure.'}
+        measuredAt: {type: string, format: date-time, description: Time at which the measurement was taken.}
+        recordedByName: {type: string, description: Display name of the person who recorded the measurement.}
+        note: {type: string, nullable: true, description: 'Note recorded with the measurement, if supplied.'}
+        outOfRange: {type: boolean, description: Whether a measured value falls outside the applicable thresholds.}
+    RegisterRequest:
+      type: object
+      required:
+        - email
+        - password
+        - displayName
+      properties:
+        email: {type: string, format: email, minLength: 1, pattern: \S, maxLength: 254, description: Email address for the new account.}
+        password: {type: string, minLength: 8, pattern: \S, maxLength: 72, description: Password for the new account.}
+        displayName: {type: string, minLength: 1, pattern: \S, maxLength: 100, description: Name to display for the new account.}
+    Result:
+      type: object
+      required:
+        - sequence
+      properties:
+        sequence: {type: integer, format: int64, description: Patient tracking event sequence after processing the operation.}
+    Revision:
+      type: object
+      required:
+        - seq
+        - action
+        - author
+        - authorName
+        - patient
+        - actual
+        - recorded
+        - reason
+      properties:
+        seq: {type: integer, format: int64, description: Sequence number of this report revision in the tracking history.}
+        action:
+          description: Action that produced the report revision.
+          allOf:
+            - $ref: '#/components/schemas/Action'
+        author: {type: string, format: uuid, description: Identifier of the user who submitted the report revision.}
+        authorName: {type: string, description: Display name of the user who submitted the revision.}
+        patient: {type: string, format: uuid, description: Identifier of the patient whose occurrence the report concerns.}
+        actual: {type: string, format: date-time, nullable: true, description: 'Actual execution time supplied by the report, when applicable.'}
+        recorded: {type: string, format: date-time, description: Time at which this revision was recorded.}
+        reason: {type: string, nullable: true, description: 'Reason supplied for the action, when applicable.'}
+    Role:
+      type: string
+      enum:
+        - MANAGER
+        - CAREGIVER
+        - PATIENT
+    ScanRequest:
+      type: object
+      required:
+        - code
+      properties:
+        code: {type: string, minLength: 1, pattern: \S, maxLength: 300, description: Raw GS1 code scanned from medication packaging.}
+    ScanResult:
+      type: object
+      required:
+        - gtin
+        - serial
+        - batch
+        - expiry
+        - source
+        - stockItemId
+        - suggestion
+      properties:
+        gtin: {type: string, description: Global Trade Item Number extracted from the scanned code.}
+        serial: {type: string, nullable: true, description: 'Package serial number extracted from the code, if present.'}
+        batch: {type: string, nullable: true, description: 'Lot or batch number extracted from the code, if present.'}
+        expiry: {type: string, format: date, nullable: true, description: 'Expiration date extracted from the code, if present.'}
+        source:
+          description: Whether the match came from patient stock, the medication catalog, or neither.
+          allOf:
+            - $ref: '#/components/schemas/MatchSource'
+        stockItemId: {type: string, format: uuid, nullable: true, description: 'Identifier of the matching stock item, if the code matched one.'}
+        suggestion:
+          description: Medication details from the stock or catalog match, or null when no match was found.
+          type: object
+          required:
+            - name
+            - strength
+            - form
+            - unit
+            - packSize
+            - manufacturer
+          properties:
+            name: {type: string, description: Matched medication name.}
+            strength: {type: string, description: Matched medication strength.}
+            form: {type: string, description: Matched dosage form.}
+            unit: {type: string, description: Unit used to count the matched medication.}
+            packSize: {type: integer, format: int32, nullable: true, description: 'Number of medication units in one pack, if known.'}
+            manufacturer: {type: string, nullable: true, description: 'Name of the manufacturer, if known.'}
+          nullable: true
+    Severity:
+      type: string
+      enum:
+        - HIGH
+        - MEDIUM
+        - LOW
+    ShoppingItem:
+      type: object
+      required:
+        - name
+        - strength
+        - form
+        - unit
+        - needed
+        - inStock
+        - missing
+        - packSize
+        - packs
+      properties:
+        name: {type: string, description: Medication name.}
+        strength: {type: string, description: 'Medication strength, such as 500 mg.'}
+        form: {type: string, description: 'Dosage form, such as tablet or solution.'}
+        unit: {type: string, description: 'Unit used for the needed, available, and missing quantities.'}
+        needed: {type: number, description: 'Total quantity needed for outstanding scheduled doses, in the specified unit.'}
+        inStock: {type: number, description: 'Available quantity in unexpired stock, in the specified unit.'}
+        missing: {type: number, description: 'Additional quantity required to cover the shortage, in the specified unit.'}
+        packSize: {type: integer, format: int32, nullable: true, description: 'Number of medication units per pack, if known.'}
+        packs: {type: integer, format: int32, nullable: true, description: 'Number of whole packs to buy, rounded up when the pack size is known.'}
+    Signal:
+      type: object
+      required:
+        - kind
+        - severity
+        - title
+        - detail
+        - at
+        - refId
+      properties:
+        kind:
+          description: Type of event or condition that triggered the signal.
+          allOf:
+            - $ref: '#/components/schemas/SignalKind'
+        severity:
+          description: Priority level of the signal.
+          allOf:
+            - $ref: '#/components/schemas/Severity'
+        title: {type: string, description: Short display title for the signal.}
+        detail: {type: string, description: Additional information about the event or condition.}
+        at: {type: string, format: date-time, description: 'Time associated with the signal, when applicable.'}
+        refId: {type: string, format: uuid, description: 'Identifier of the related resource, when applicable. The resource type depends on the signal kind.'}
+    SignalKind:
+      type: string
+      enum:
+        - HELP_REQUEST
+        - VITAL_OUT_OF_RANGE
+        - MISSED_DOSE
+        - SKIPPED_DOSE
+        - LOW_STOCK
+        - EXPIRING_STOCK
+    Slot:
+      type: object
+      required:
+        - plan
+        - version
+        - day
+        - time
+        - scheduled
+      properties:
+        plan: {type: string, format: uuid, description: Identifier of the plan that scheduled the occurrence.}
+        version: {type: integer, format: int64, description: Identifier of the plan version that scheduled the occurrence.}
+        day: {type: string, format: date, description: Scheduled calendar date in the plan's time zone.}
+        time:
+          type: string
+          example: 09:30
+          description: Local wall-clock time in ISO 8601 format.
+        scheduled: {type: string, format: date-time, description: Scheduled instant obtained by interpreting the local date and time in the plan's time zone.}
+    Status:
+      type: string
+      enum:
+        - PENDING
+        - OVERDUE
+        - COMPLETED
+        - CANCELLED
+    StockRequest:
+      type: object
+      required:
+        - name
+        - strength
+        - form
+        - unit
+        - qty
+      properties:
+        name: {type: string, minLength: 1, pattern: \S, maxLength: 100, description: Medication name.}
+        strength: {type: string, minLength: 1, pattern: \S, maxLength: 50, description: 'Medication strength, such as 500 mg.'}
+        form: {type: string, minLength: 1, pattern: \S, maxLength: 30, description: 'Dosage form, such as tablet or solution.'}
+        unit: {type: string, minLength: 1, pattern: \S, maxLength: 20, description: Unit in which stock quantities are counted.}
+        qty: {type: number, minimum: 0, maximum: 100000, description: 'Quantity on hand, in the specified unit.'}
+        packSize: {type: integer, format: int32, nullable: true, minimum: 1, maximum: 1000, description: 'Number of medication units per pack, if known.'}
+        expiry: {type: string, format: date, nullable: true, description: 'Expiration date of the medication in stock, if known.'}
+        gtin: {type: string, nullable: true, maxLength: 200, description: 'Global Trade Item Number of the medication, if available.'}
+    StockView:
+      type: object
+      required:
+        - id
+        - name
+        - strength
+        - form
+        - unit
+        - qty
+        - packSize
+        - expiry
+        - gtin
+        - expired
+        - expiresSoon
+      properties:
+        id: {type: string, format: uuid, description: Unique identifier of the stock item.}
+        name: {type: string, description: Medication name.}
+        strength: {type: string, description: 'Medication strength, such as 500 mg.'}
+        form: {type: string, description: 'Dosage form, such as tablet or solution.'}
+        unit: {type: string, description: Unit in which stock quantities are counted.}
+        qty: {type: number, description: 'Quantity on hand, in the specified unit.'}
+        packSize: {type: integer, format: int32, nullable: true, description: 'Number of medication units per pack, if known.'}
+        expiry: {type: string, format: date, nullable: true, description: 'Expiration date of the medication in stock, if known.'}
+        gtin: {type: string, nullable: true, description: 'Global Trade Item Number of the medication, if available.'}
+        expired: {type: boolean, description: Whether the expiration date is before the current calendar date.}
+        expiresSoon: {type: boolean, description: Whether the item expires today or within the next 30 days.}
+    Summary:
+      type: object
+      required:
+        - patientId
+        - patientName
+        - date
+        - today
+        - nextDose
+        - signals
+        - latestVitals
+        - shortages
+      properties:
+        patientId: {type: string, format: uuid, description: Identifier of the patient covered by the summary.}
+        patientName: {type: string, description: Display name of the patient covered by the summary.}
+        date: {type: string, format: date, description: Calendar date covered by the daily dose counts.}
+        today:
+          description: Counts of doses by status for the summary date.
+          allOf:
+            - $ref: '#/components/schemas/TodayView'
+        nextDose:
+          description: First planned or due dose for the summary date, or null if there is none.
+          type: object
+          required:
+            - courseId
+            - courseTitle
+            - courseMedId
+            - name
+            - strength
+            - form
+            - unit
+            - dose
+            - medNote
+            - date
+            - time
+            - status
+            - logId
+            - markedByName
+            - markedByRole
+            - markedAt
+            - note
+            - consumedFromStock
+          properties:
+            courseId: {type: string, format: uuid, description: Identifier of the course containing this dose.}
+            courseTitle: {type: string, description: Display title of the course containing this dose.}
+            courseMedId: {type: string, format: uuid, description: Identifier of the medication entry within the course.}
+            name: {type: string, description: Medication name.}
+            strength: {type: string, description: 'Medication strength, such as 500 mg.'}
+            form: {type: string, description: 'Dosage form, such as tablet or solution.'}
+            unit: {type: string, description: Unit in which the dose is measured.}
+            dose: {type: number, description: 'Amount scheduled for one administration, in the specified unit.'}
+            medNote: {type: string, nullable: true, description: Instructions or notes attached to the course medication.}
+            date: {type: string, format: date, description: Scheduled calendar date of the dose.}
+            time: {type: string, description: Scheduled local time of the dose in HH:mm format.}
+            status:
+              description: Current dose status, derived from the schedule and any recorded mark.
+              allOf:
+                - $ref: '#/components/schemas/DoseStatus'
+            logId: {type: string, format: uuid, nullable: true, description: 'Identifier of the dose log entry, if a mark was recorded.'}
+            markedByName: {type: string, nullable: true, description: 'Display name of the person who recorded the dose mark, when available.'}
+            markedByRole:
+              description: Care circle role recorded for the person who marked the dose, when available.
+              type: string
+              enum:
+                - OWNER
+                - CAREGIVER
+                - FAMILY
+                - PATIENT
+                - null
+              nullable: true
+            markedAt: {type: string, format: date-time, nullable: true, description: Time at which the dose mark was recorded.}
+            note: {type: string, nullable: true, description: Note supplied with the dose mark.}
+            consumedFromStock: {type: boolean, description: Whether marking the dose as taken deducted the medication from stock.}
+          nullable: true
+        signals:
+          description: Active care signals for the patient.
+          type: array
+          items:
+            $ref: '#/components/schemas/Signal'
+        latestVitals:
+          description: Latest measurement per vital type within the signal window, which starts 48 hours before the current time.
+          type: array
+          items:
+            $ref: '#/components/schemas/ReadingView'
+        shortages: {type: integer, format: int32, description: Number of distinct medication entries on the shopping list.}
+    ThresholdRequest:
+      type: object
+      properties:
+        min1: {type: number, nullable: true, description: 'Optional lower bound for the primary value. For blood pressure, this is the systolic bound.'}
+        max1: {type: number, nullable: true, description: 'Optional upper bound for the primary value. For blood pressure, this is the systolic bound.'}
+        min2: {type: number, nullable: true, description: Optional lower bound for the diastolic value of blood pressure.}
+        max2: {type: number, nullable: true, description: Optional upper bound for the diastolic value of blood pressure.}
+    ThresholdView:
+      type: object
+      required:
+        - type
+        - label
+        - unit
+        - twoValues
+        - min1
+        - max1
+        - min2
+        - max2
+        - custom
+      properties:
+        type:
+          description: Vital sign to which these thresholds apply.
+          allOf:
+            - $ref: '#/components/schemas/VitalType'
+        label: {type: string, description: Display label for the vital sign.}
+        unit: {type: string, description: Unit used for the values and thresholds.}
+        twoValues: {type: boolean, description: Whether the vital type accepts a secondary measurement.}
+        min1: {type: number, nullable: true, description: 'Optional lower bound for the primary value. For blood pressure, this is the systolic bound.'}
+        max1: {type: number, nullable: true, description: 'Optional upper bound for the primary value. For blood pressure, this is the systolic bound.'}
+        min2: {type: number, nullable: true, description: Optional lower bound for the diastolic value of blood pressure.}
+        max2: {type: number, nullable: true, description: Optional upper bound for the diastolic value of blood pressure.}
+        custom: {type: boolean, description: Whether the patient has a custom threshold configuration for this vital type.}
+    TodayView:
+      type: object
+      required:
+        - total
+        - taken
+        - skipped
+        - overdue
+        - open
+      properties:
+        total: {type: integer, format: int32, description: Total number of doses scheduled for the day.}
+        taken: {type: integer, format: int32, description: Number of doses marked as taken.}
+        skipped: {type: integer, format: int32, description: Number of doses marked as skipped.}
+        overdue: {type: integer, format: int32, description: Number of unmarked doses past their grace period.}
+        open: {type: integer, format: int32, description: Number of doses that are planned or currently due.}
+    UpdateMemberRequest:
+      type: object
+      required:
+        - role
+      properties:
+        role:
+          description: New role of the member in this patient's care circle.
+          type: string
+          enum:
+            - CAREGIVER
+            - FAMILY
+            - PATIENT
+        relation: {type: string, nullable: true, maxLength: 60, description: Updated relationship of the member to the patient.}
+    UpdatePatientRequest:
+      type: object
+      required:
+        - name
+        - graceMinutes
+      properties:
+        name: {type: string, minLength: 1, pattern: \S, maxLength: 100, description: Display name of the patient.}
+        birthYear: {type: integer, format: int32, nullable: true, minimum: 1900, maximum: 2100, description: 'Patient''s year of birth, if known.'}
+        notes: {type: string, nullable: true, maxLength: 1000, description: Additional notes about the patient.}
+        graceMinutes: {type: integer, format: int32, minimum: 5, maximum: 240, description: Minutes after the scheduled dose time before an unmarked dose becomes overdue.}
+    UserView:
+      type: object
+      required:
+        - id
+        - email
+        - displayName
+      properties:
+        id: {type: string, format: uuid, description: Identifier of the registered user account.}
+        email: {type: string, description: Email address of the registered account.}
+        displayName: {type: string, description: Display name of the registered user.}
+    Version:
+      type: object
+      required:
+        - plan
+        - version
+        - zone
+        - from
+        - instruction
+      properties:
+        plan: {type: string, format: uuid, description: Identifier of the medication or procedure plan.}
+        version: {type: integer, format: int64, description: Sequence number identifying this plan version.}
+        zone: {type: string, description: IANA time zone used to interpret the schedule.}
+        from: {type: string, format: date-time, description: Time from which the plan version takes effect.}
+        instruction:
+          description: Schedule and instructions stored in this plan version.
+          allOf:
+            - $ref: '#/components/schemas/Instruction'
+    VitalType:
+      type: string
+      enum:
+        - BLOOD_PRESSURE
+        - PULSE
+        - GLUCOSE
+        - TEMPERATURE
+        - SPO2
+        - WEIGHT
+        - WELLBEING

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { addDays, events, expireDoses, markDose, seed, undoDose } from "../src/model";
-import { calendarTimelineGroup } from "../src/calendar-timeline";
+import { addDays, events, expireDoses, markDose, seed, undoDose } from "../src/pages/care-demo/model/family-care";
+import { calendarTimelineGroup } from "../src/pages/care-demo/model/calendar-timeline";
 
 function fixture() {
   const state = seed();

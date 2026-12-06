@@ -1,4 +1,4 @@
-FROM eclipse-temurin:25-jdk AS build
+FROM eclipse-temurin:27-jdk AS build
 WORKDIR /app
 COPY gradlew settings.gradle.kts build.gradle.kts ./
 COPY gradle gradle
@@ -6,7 +6,7 @@ RUN chmod +x gradlew && ./gradlew dependencies --no-daemon -q > /dev/null
 COPY src src
 RUN ./gradlew bootJar --no-daemon -q -x test
 
-FROM eclipse-temurin:25-jre
+FROM eclipse-temurin:27-jre
 WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends curl \
     && rm -rf /var/lib/apt/lists/* \

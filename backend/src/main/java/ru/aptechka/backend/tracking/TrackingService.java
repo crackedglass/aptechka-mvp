@@ -17,20 +17,24 @@ import tools.jackson.databind.json.JsonMapper;
 
 @Service
 @Transactional
-class TrackingService {
-	record OccurrenceView(String id, Slot slot, String zone, Instruction instruction, Status status, Instant completedAt,
+public class TrackingService {
+	public record OccurrenceView(String id, Slot slot, String zone, Instruction instruction, Status status, Instant completedAt,
 			long completionRevision, Handler handler, List<List<Revision>> reports) {}
-	record DayView(LocalDate date, LocalDate today, List<OccurrenceView> occurrences) {}
-	record Preview(long version, Instant effective, List<OccurrenceView> reported, List<OccurrenceView> claimed) {}
-	record PlanInput(UUID requestId, UUID plan, Long version, Instant effective, Boolean stop, Instruction instruction) {
+	public record DayView(LocalDate date, LocalDate today, List<OccurrenceView> occurrences) {}
+	public record Preview(long version, Instant effective, List<OccurrenceView> reported, List<OccurrenceView> claimed) {}
+	public record PlanInput(UUID requestId, UUID plan, Long version, Instant effective, Boolean stop, Instruction instruction) {
 		boolean stopping() {
 			return Boolean.TRUE.equals(stop);
 		}
 	}
-	record OccurrenceInput(UUID requestId, LocalDate day, String occurrence, Action action, Instant actual,
+	public record OccurrenceInput(UUID requestId, LocalDate day, String occurrence, Action action, Instant actual,
 			String reason, Long acknowledgment, UUID author, Long reportRevision, Handler expectedHandler) {}
-	record ReadInput(UUID requestId, boolean read) {}
-	record Result(long sequence) {}
+	public record ReadInput(UUID requestId, boolean read) {}
+	public record StockInput(UUID requestId, String name, Integer quantity, String unit) {}
+	public record StockLot(long id, String name, int quantity, String unit) {}
+	public record MessageInput(UUID requestId, String text) {}
+	public record CareMessage(long id, UUID author, String authorName, Instant recorded, String text) {}
+	public record Result(long sequence) {}
 
 	private final TrackingStore store;
 	private final JsonMapper json;
@@ -50,6 +54,50 @@ class TrackingService {
 		LocalDate date = day == null ? today : day;
 		TrackingState state = store.replay(patient);
 		return new DayView(date, today, state.day(date).stream().map(slot -> view(state, slot, actor.id(), role, now)).toList());
+	}
+
+	List<DayView> report(CurrentUser actor, UUID patient, int days) {
+		Patient profile = store.lock(patient);
+		Role role = profile.role(actor.id());
+		if (days < 1 || days > 30) throw badRequest("Допустимый период — от 1 до 30 дней");
+		Instant now = clock.instant();
+		LocalDate today = localDay(profile, now);
+		TrackingState state = store.replay(patient);
+		List<DayView> result = new ArrayList<>();
+		for (int offset = 0; offset < days; offset++) {
+			LocalDate date = today.minusDays(offset);
+			result.add(new DayView(date, today, state.day(date).stream()
+					.map(slot -> view(state, slot, actor.id(), role, now)).toList()));
+		}
+		return result;
+	}
+
+	List<StockLot> stock(CurrentUser actor, UUID patient) {
+		requireCareTeam(store.lock(patient).role(actor.id()));
+		return store.stock(patient);
+	}
+
+	Result addStock(CurrentUser actor, UUID patient, StockInput input) {
+		requireManager(store.lock(patient).role(actor.id()));
+		if (!text(input.name(), 200) || !text(input.unit(), 60) || input.quantity() == null || input.quantity() < 1)
+			throw badRequest("Укажите название, количество и единицу измерения");
+		return once(actor, patient, input.requestId(), input, () -> new Result(store.addStock(patient, input)));
+	}
+
+	List<CareMessage> messages(CurrentUser actor, UUID patient) {
+		requireCareTeam(store.lock(patient).role(actor.id()));
+		return store.messages(patient);
+	}
+
+	Result sendMessage(CurrentUser actor, UUID patient, MessageInput input) {
+		requireCareTeam(store.lock(patient).role(actor.id()));
+		if (!text(input.text(), 2000)) throw badRequest("Введите сообщение до 2000 символов");
+		return once(actor, patient, input.requestId(), input,
+				() -> new Result(store.sendMessage(patient, actor.id(), actor.displayName(), clock.instant(), input.text())));
+	}
+
+	private static void requireCareTeam(Role role) {
+		if (role == Role.PATIENT) throw forbidden("Раздел для команды ухода");
 	}
 
 	List<Version> plans(CurrentUser actor, UUID patient) {

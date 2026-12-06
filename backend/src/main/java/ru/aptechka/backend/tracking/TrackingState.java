@@ -6,7 +6,7 @@ import java.math.BigDecimal;
 import java.time.*;
 import java.util.*;
 
-final class TrackingState {
+public final class TrackingState {
 
 	enum Kind { MEDICATION, PROCEDURE }
 	enum Role { MANAGER, CAREGIVER, PATIENT }
@@ -39,7 +39,7 @@ final class TrackingState {
 		}
 	}
 
-	record Version(UUID plan, long version, String zone, Instant from, Instruction instruction) {}
+	public record Version(UUID plan, long version, String zone, Instant from, Instruction instruction) {}
 	record PlanChange(UUID plan, Version replacement, Instant effective, boolean stop, List<Slot> exceptions) {}
 	record Slot(UUID plan, long version, LocalDate day, LocalTime time, Instant scheduled) {
 		String id() {
@@ -51,7 +51,7 @@ final class TrackingState {
 	record OccurrenceChange(Slot slot, Action action, Instant actual, String reason, UUID author, String authorName,
 			Handler previous, Handler next, String notification) {}
 	record ReadChange(long notification, boolean read) {}
-	record Notice(long id, String kind, Slot slot, String title, Instant recorded, boolean read) {}
+	public record Notice(long id, String kind, Slot slot, String title, Instant recorded, boolean read) {}
 	record ZoneChange(long previous, Version replacement, Instant effective, List<Slot> exceptions) {}
 	record Stop(Instant at, long seq) {}
 	private record NominalSlot(UUID plan, LocalTime time) {}

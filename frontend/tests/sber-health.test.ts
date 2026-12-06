@@ -2,13 +2,13 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { AddPlanEvent, MANUAL_EVENT_TYPES } from "../src/AddPlanEvent";
+import { AddPlanEvent, MANUAL_EVENT_TYPES } from "../src/pages/care-demo/ui/AddPlanEvent";
 import {
   SberAppointmentCard,
   SberAppointmentStub,
-} from "../src/SberAppointment";
-import { addDays, seed } from "../src/model";
-import { sberHealthAppointments } from "../src/sber-health";
+} from "../src/pages/care-demo/ui/SberAppointment";
+import { addDays, seed } from "../src/pages/care-demo/model/family-care";
+import { sberHealthAppointments } from "../src/pages/care-demo/model/sber-health";
 
 test("Manual event choices exclude appointments; scanning remains a separate action", () => {
   assert.deepEqual(

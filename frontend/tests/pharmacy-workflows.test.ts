@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { addDays, seed, shopping, medKey } from "../src/model";
-import { addManualStock, correctStock, inventoryItems, type StockInput } from "../src/inventory";
-import { shoppingListText } from "../src/shopping-list";
-import { careNotifications } from "../src/notifications";
+import { addDays, seed, shopping, medKey } from "../src/pages/care-demo/model/family-care";
+import { addManualStock, correctStock, inventoryItems, type StockInput } from "../src/pages/care-demo/model/inventory";
+import { shoppingListText } from "../src/pages/care-demo/model/shopping-list";
+import { careNotifications } from "../src/pages/care-demo/model/notifications";
 
 function setup() {
   const s = seed(); s.role = "anna"; s.stock = []; s.logs = {}; s.clock = 0;

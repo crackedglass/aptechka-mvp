@@ -5,9 +5,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import {
   ProcedureEventCard,
   ProcedureEventDetails,
-} from "../src/ProcedureEvent";
-import { addDays, seed } from "../src/model";
-import { completePlanEvent, planEventsForDate } from "../src/plan-events";
+} from "../src/pages/care-demo/ui/ProcedureEvent";
+import { addDays, seed } from "../src/pages/care-demo/model/family-care";
+import { completePlanEvent, planEventsForDate } from "../src/pages/care-demo/model/plan-events";
 
 test("The whole procedure card opens details without marking completion", () => {
   const state = seed();

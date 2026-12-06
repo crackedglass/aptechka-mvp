@@ -5,14 +5,14 @@ import { renderToStaticMarkup } from "react-dom/server";
 import {
   DEMO_PROCEDURE_ID,
   upgradeDemoProcedures,
-} from "../src/demo-procedures";
-import { addDays, seed } from "../src/model";
-import { RegularPlan } from "../src/RegularPlan";
-import { planEventsForDate } from "../src/plan-events";
+} from "../src/pages/care-demo/model/demo-procedures";
+import { addDays, seed } from "../src/pages/care-demo/model/family-care";
+import { RegularPlan } from "../src/pages/care-demo/ui/RegularPlan";
+import { planEventsForDate } from "../src/pages/care-demo/model/plan-events";
 import {
   deleteRegularEvent,
   saveRegularEvent,
-} from "../src/regular-event-editor";
+} from "../src/pages/care-demo/model/regular-event-editor";
 
 test("Fresh demo includes a regular pressure-measurement procedure and an editable card", () => {
   const state = seed();

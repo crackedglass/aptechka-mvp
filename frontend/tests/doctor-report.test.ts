@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { seed, addDays, events, markDose } from "../src/model";
+import { seed, addDays, events, markDose } from "../src/pages/care-demo/model/family-care";
 import {
   doctorRows,
   reportTotals,
   reportMedications,
-} from "../src/doctor-report";
+} from "../src/pages/care-demo/model/doctor-report";
 test("Today reports actual taken doses separately from awaiting and future doses", () => {
   const s = seed();
   const before = JSON.stringify(s);

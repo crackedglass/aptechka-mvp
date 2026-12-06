@@ -81,6 +81,35 @@ final class TrackingStore {
 				""", state.patient, ++state.sequence, actor, Timestamp.from(at), kind, json.writeValueAsString(payload));
 	}
 
+	List<TrackingService.StockLot> stock(UUID patient) {
+		return jdbc.query("SELECT id, name, quantity, unit FROM tracking_stock_lot WHERE patient_id = ? ORDER BY id",
+				(rs, row) -> new TrackingService.StockLot(rs.getLong("id"), rs.getString("name"),
+						rs.getInt("quantity"), rs.getString("unit")), patient);
+	}
+
+	long addStock(UUID patient, TrackingService.StockInput input) {
+		// The service holds the profile lock while assigning the next patient-local id.
+		long id = jdbc.queryForObject("SELECT COALESCE(MAX(id), 0) + 1 FROM tracking_stock_lot WHERE patient_id = ?", Long.class, patient);
+		jdbc.update("INSERT INTO tracking_stock_lot (patient_id, id, name, quantity, unit) VALUES (?, ?, ?, ?, ?)",
+				patient, id, input.name().strip(), input.quantity(), input.unit().strip());
+		return id;
+	}
+
+	List<TrackingService.CareMessage> messages(UUID patient) {
+		return jdbc.query("""
+				SELECT * FROM (SELECT id, author, author_name, recorded, body FROM tracking_message
+				    WHERE patient_id = ? ORDER BY id DESC LIMIT 100) recent ORDER BY id
+				""", (rs, row) -> new TrackingService.CareMessage(rs.getLong("id"), rs.getObject("author", UUID.class),
+				rs.getString("author_name"), rs.getTimestamp("recorded").toInstant(), rs.getString("body")), patient);
+	}
+
+	long sendMessage(UUID patient, UUID author, String name, Instant recorded, String text) {
+		long id = jdbc.queryForObject("SELECT COALESCE(MAX(id), 0) + 1 FROM tracking_message WHERE patient_id = ?", Long.class, patient);
+		jdbc.update("INSERT INTO tracking_message (patient_id, id, author, author_name, recorded, body) VALUES (?, ?, ?, ?, ?, ?)",
+				patient, id, author, name, Timestamp.from(recorded), text.strip());
+		return id;
+	}
+
 	Receipt receipt(UUID patient, UUID actor, UUID key) {
 		return jdbc.query("""
 				SELECT fingerprint, response FROM tracking_receipt WHERE patient_id = ? AND actor = ? AND request_id = ?

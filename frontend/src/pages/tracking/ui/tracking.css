@@ -1,0 +1,307 @@
+.tracking-app {
+  --tracking-muted: #526775;
+  --tracking-success: #32634f;
+  --tracking-border: #dce5e9;
+}
+
+.tracking-app #main:focus {
+  outline: none;
+}
+
+.tracking-app .page-head {
+  margin-bottom: 0;
+  overflow-wrap: anywhere;
+}
+
+.tracking-app .page-head p,
+.tracking-app .today-progress-date,
+.tracking-app .today-progress-caption,
+.tracking-app nav#nav button:not(.active) {
+  color: var(--tracking-muted);
+}
+
+.tracking-app nav#nav button {
+  flex: 1;
+  min-width: 0;
+  gap: 3px;
+  font-size: 11px;
+}
+
+.tracking-app nav#nav button > span:last-child {
+  display: block;
+  max-width: none;
+  font-size: inherit;
+}
+
+.tracking-app .today-progress {
+  margin-top: 0;
+}
+
+.tracking-app .today-progress-percent {
+  color: var(--tracking-success);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tracking-app .today-progress-track > span {
+    transition: width 200ms ease-out;
+  }
+}
+
+.tracking-workspace {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  margin: 0;
+}
+
+.tracking-panel,
+.tracking-task,
+.tracking-list > li,
+.tracking-preview {
+  overflow-wrap: anywhere;
+  border: 1px solid var(--tracking-border);
+  border-radius: 20px;
+  background: var(--white);
+  padding: 16px;
+}
+
+.tracking-panel > * + *,
+.tracking-task > * + *,
+.tracking-list > li > * + *,
+.tracking-preview > * + * {
+  margin-top: 10px;
+}
+
+.tracking-form {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  min-width: 0;
+}
+
+.tracking-form > label {
+  width: 100%;
+}
+
+.tracking-app :is(input:not([type="checkbox"]), select, textarea) {
+  display: block;
+  width: 100%;
+  min-height: 42px;
+  min-width: 0;
+  max-width: 100%;
+  margin-top: 4px;
+  padding: 7px 10px;
+  color: var(--ink);
+  border: 1px solid #aebec7;
+  border-radius: 10px;
+  background: var(--white);
+}
+
+.tracking-actions,
+.tracking-date {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.tracking-date {
+  align-items: end;
+  justify-content: space-between;
+  color: var(--tracking-muted);
+  font-size: 13px;
+}
+
+.tracking-app .day-wrap {
+  gap: 2px;
+  margin: 0;
+}
+
+.tracking-app .day {
+  min-width: 0;
+  color: var(--tracking-muted);
+}
+
+.tracking-app .day-nav {
+  min-width: 28px;
+  min-height: 44px;
+  padding: 0;
+  color: var(--green);
+}
+
+.tracking-app .plan-sections {
+  margin: 0;
+}
+
+.tracking-app .plan-sections button {
+  color: var(--green);
+  font-size: 12px;
+}
+
+.tracking-panel button,
+.tracking-task button,
+.tracking-list > li button,
+.tracking-date button,
+.tracking-error button {
+  min-height: 42px;
+  padding: 7px 12px;
+  border: 1px solid var(--tracking-border);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--green);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.tracking-task .tracking-primary,
+.tracking-form button:first-of-type:not([type="button"]) {
+  border-color: var(--green);
+  background: var(--green);
+  color: var(--white);
+}
+
+.tracking-list {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tracking-task-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.tracking-task-head h3 {
+  font-size: 16px;
+}
+
+.tracking-task-head p {
+  color: var(--tracking-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.tracking-task-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: #e9f0f4;
+  color: var(--green);
+}
+
+.tracking-status {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 8px;
+  background: #e9f0f4;
+  color: var(--green);
+  font-size: 12px;
+}
+
+.tracking-status[data-status="COMPLETED"] {
+  background: #e4efe8;
+  color: var(--tracking-success);
+}
+
+.tracking-status[data-status="OVERDUE"],
+.tracking-error {
+  background: #fbefeb;
+  color: #8d3d30;
+}
+
+.tracking-app summary {
+  cursor: pointer;
+}
+
+.tracking-app summary:focus-visible {
+  outline: 3px solid #7c9cb0;
+  outline-offset: 3px;
+}
+
+.tracking-error {
+  padding: 12px;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+
+.tracking-error button {
+  margin-top: 8px;
+}
+
+.tracking-app .patient-drum {
+  display: grid;
+  gap: 12px;
+  height: auto;
+  min-height: 0;
+}
+.tracking-app .patient-drum .drum-finished {
+  position: static;
+  transform: none;
+}
+.tracking-app .patient-drum .drum-summary {
+  width: 100%;
+  border-radius: 20px;
+  background: #eaf2ef;
+  text-align: left;
+}
+.tracking-app .back-link {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 6px;
+  color: var(--green);
+  min-height: 40px;
+}
+.tracking-app .report-entry {
+  border-top: 1px solid var(--tracking-border);
+  padding-block: 10px;
+}
+.tracking-app .chat-text, .tracking-app .stock-overview-row {
+  overflow-wrap: anywhere;
+}
+.tracking-preview-note {
+  margin-bottom: 12px;
+  color: var(--tracking-muted);
+  font-size: 13px;
+}
+.tracking-access {
+  display: grid;
+  gap: 10px;
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px solid var(--tracking-border);
+}
+.tracking-invitation {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f3f6f7;
+  font-size: 13px;
+}
+.tracking-invite-token {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid #cfe0d6;
+  border-radius: 12px;
+  background: #eef7f1;
+  color: #295943;
+}
+.tracking-invite-token code {
+  overflow-wrap: anywhere;
+  padding: 8px;
+  border-radius: 8px;
+  background: #fff;
+  font-size: 12px;
+}
+.account-card:disabled { opacity: .65; }
+.tracking-app .regular-event-summary { width: 100%; }

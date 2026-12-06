@@ -16,20 +16,10 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
-import org.springframework.format.annotation.DateTimeFormat;
-import org.springframework.http.HttpStatus;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import ru.aptechka.backend.account.CurrentUser;
+import ru.aptechka.backend.api.CourseApi;
 import ru.aptechka.backend.course.CourseService.CourseView;
 import ru.aptechka.backend.course.CourseService.MedInput;
 import ru.aptechka.backend.course.ScheduleService.DoseView;
@@ -37,8 +27,7 @@ import ru.aptechka.backend.course.ShoppingService.ShoppingItem;
 import ru.aptechka.backend.stock.MedIdentity;
 
 @RestController
-@RequestMapping("/api/patients/{patientId}")
-public class CourseController {
+public class CourseController implements CourseApi {
 
 	private final CourseService courses;
 	private final ScheduleService schedule;
@@ -76,45 +65,41 @@ public class CourseController {
 			@Size(max = 200) String note) {
 	}
 
-	@GetMapping("/courses")
-	List<CourseView> list(@AuthenticationPrincipal CurrentUser me, @PathVariable UUID patientId) {
+	@Override
+	public List<CourseView> listCourses(UUID patientId, CurrentUser me) {
 		return courses.list(patientId, me.id());
 	}
 
-	@PostMapping("/courses")
-	@ResponseStatus(HttpStatus.CREATED)
-	CourseView create(@AuthenticationPrincipal CurrentUser me, @PathVariable UUID patientId, @Valid @RequestBody CourseRequest r) {
+	@Override
+	public CourseView createCourse(UUID patientId, CourseRequest r, CurrentUser me) {
 		List<MedInput> meds = r.meds().stream()
 				.map(m -> new MedInput(new MedIdentity(m.name(), m.strength(), m.form(), m.unit()), m.dose(), m.times(), m.days(), m.note()))
 				.toList();
 		return courses.create(patientId, me.id(), r.title(), r.startDate(), r.source(), meds);
 	}
 
-	@PostMapping("/courses/{courseId}/end")
-	CourseView end(@AuthenticationPrincipal CurrentUser me, @PathVariable UUID patientId, @PathVariable UUID courseId) {
+	@Override
+	public CourseView endCourse(UUID patientId, UUID courseId, CurrentUser me) {
 		return courses.end(patientId, me.id(), courseId);
 	}
 
-	@GetMapping("/schedule")
-	List<DoseView> schedule(@AuthenticationPrincipal CurrentUser me, @PathVariable UUID patientId,
-			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
+	@Override
+	public List<DoseView> getSchedule(UUID patientId, LocalDate date, CurrentUser me) {
 		return schedule.day(patientId, me.id(), date != null ? date : schedule.today());
 	}
 
-	@PostMapping("/doses")
-	@ResponseStatus(HttpStatus.CREATED)
-	DoseView mark(@AuthenticationPrincipal CurrentUser me, @PathVariable UUID patientId, @Valid @RequestBody MarkRequest r) {
+	@Override
+	public DoseView markDose(UUID patientId, MarkRequest r, CurrentUser me) {
 		return schedule.mark(patientId, me.id(), r.courseMedId(), r.date(), r.time(), r.status(), r.note());
 	}
 
-	@DeleteMapping("/doses/{logId}")
-	@ResponseStatus(HttpStatus.NO_CONTENT)
-	void unmark(@AuthenticationPrincipal CurrentUser me, @PathVariable UUID patientId, @PathVariable UUID logId) {
+	@Override
+	public void unmarkDose(UUID patientId, UUID logId, CurrentUser me) {
 		schedule.unmark(patientId, me.id(), logId);
 	}
 
-	@GetMapping("/shopping")
-	List<ShoppingItem> shopping(@AuthenticationPrincipal CurrentUser me, @PathVariable UUID patientId) {
+	@Override
+	public List<ShoppingItem> getShoppingList(UUID patientId, CurrentUser me) {
 		return shopping.list(patientId, me.id());
 	}
 

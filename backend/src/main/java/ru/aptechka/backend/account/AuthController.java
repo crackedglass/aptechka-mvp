@@ -3,24 +3,18 @@ package ru.aptechka.backend.account;
 import java.util.List;
 import java.util.UUID;
 
-import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
-import org.springframework.http.HttpStatus;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import ru.aptechka.backend.api.AuthApi;
 import ru.aptechka.backend.care.CareService;
 import ru.aptechka.backend.care.CareService.MembershipView;
 
 @RestController
-public class AuthController {
+public class AuthController implements AuthApi {
 
 	private final AccountService accounts;
 	private final CareService care;
@@ -42,16 +36,14 @@ public class AuthController {
 	public record MeView(UUID id, String email, String displayName, List<MembershipView> patients) {
 	}
 
-	@PostMapping("/api/auth/register")
-	@ResponseStatus(HttpStatus.CREATED)
-	UserView register(@Valid @RequestBody RegisterRequest request) {
+	@Override
+	public UserView register(RegisterRequest request) {
 		AppUser user = accounts.register(request.email(), request.password(), request.displayName());
 		return new UserView(user.getId(), user.getEmail(), user.getDisplayName());
 	}
 
-	// Also serves as the login check for the stateless HTTP Basic frontend.
-	@GetMapping("/api/me")
-	MeView me(@AuthenticationPrincipal CurrentUser me) {
+	@Override
+	public MeView me(CurrentUser me) {
 		return new MeView(me.id(), me.email(), me.displayName(), care.memberships(me.id()));
 	}
 

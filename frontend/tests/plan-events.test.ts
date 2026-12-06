@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { addDays, events, KEY, loadState, seed } from "../src/model";
+import { addDays, events, KEY, loadState, seed } from "../src/pages/care-demo/model/family-care";
 import {
   addManualMedication,
   addPlanEvent,
   completePlanEvent,
   planEventsForDate,
-} from "../src/plan-events";
-import type { Course, PlanEvent } from "../src/types";
+} from "../src/pages/care-demo/model/plan-events";
+import type { Course, PlanEvent } from "../src/pages/care-demo/model/care-records";
 
 function fixture() {
   const state = seed();

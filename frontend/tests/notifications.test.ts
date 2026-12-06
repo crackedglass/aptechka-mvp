@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { careNotifications, isNotificationRead, markNotificationsRead, unreadNotificationCount } from "../src/notifications";
-import { addDays, events, expireDoses, markDose, seed, shopping, replenishShoppingStock, medKey } from "../src/model";
+import { careNotifications, isNotificationRead, markNotificationsRead, unreadNotificationCount } from "../src/pages/care-demo/model/notifications";
+import { addDays, events, expireDoses, markDose, seed, shopping, replenishShoppingStock, medKey } from "../src/pages/care-demo/model/family-care";
 
 function setup() {
   const state = seed();

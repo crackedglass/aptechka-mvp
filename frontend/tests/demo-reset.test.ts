@@ -7,7 +7,7 @@ import {
   resetDemoDose,
   setDemoTime,
   seed,
-} from "../src/model";
+} from "../src/pages/care-demo/model/family-care";
 function fixture() {
   const s = seed();
   s.role = "senior";

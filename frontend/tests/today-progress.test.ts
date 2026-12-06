@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { addDays, events, seed } from "../src/model";
-import { todayProgress } from "../src/today-progress";
+import { addDays, events, seed } from "../src/pages/care-demo/model/family-care";
+import { todayProgress } from "../src/pages/care-demo/model/today-progress";
 
 test("Today's progress combines doses, scheduled events and care completed today", () => {
   const state = seed();
@@ -84,8 +84,8 @@ test("Empty day has zero progress; a fully completed day has 100 percent", () =>
 test("Manager checklist uses caregiver rows and matches the home progress", async () => {
   const { createElement } = await import("react");
   const { renderToStaticMarkup } = await import("react-dom/server");
-  const { CaregiverHome } = await import("../src/CaregiverHome");
-  const { planEventsForDate } = await import("../src/plan-events");
+  const { CaregiverHome } = await import("../src/pages/care-demo/ui/CaregiverHome");
+  const { planEventsForDate } = await import("../src/pages/care-demo/model/plan-events");
   const state = seed();
   state.role = "anna";
   const scheduledEvents = planEventsForDate(state, state.day).filter(

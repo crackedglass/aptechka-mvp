@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { seed } from '../src/model';
-import { callSchedule, defaultCallSchedule, demoCalls, latestCondition, saveCallSchedule } from '../src/monitoring';
-import { careNotifications, markNotificationsRead, isNotificationRead, unreadNotificationCount } from '../src/notifications';
+import { seed } from '../src/pages/care-demo/model/family-care';
+import { callSchedule, defaultCallSchedule, demoCalls, latestCondition, saveCallSchedule } from '../src/pages/care-demo/model/monitoring';
+import { careNotifications, markNotificationsRead, isNotificationRead, unreadNotificationCount } from '../src/pages/care-demo/model/notifications';
 
 test('Legacy state gets schedule defaults without mutation; manager changes survive storage', () => {
   const s=seed(); s.role='anna'; const original=JSON.stringify(s);

@@ -5,19 +5,17 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
-import org.springframework.format.annotation.DateTimeFormat;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.RestController;
 
 import ru.aptechka.backend.account.CurrentUser;
+import ru.aptechka.backend.api.TrackingApi;
 import ru.aptechka.backend.tracking.TrackingAccess.*;
 import ru.aptechka.backend.tracking.TrackingService.*;
 import ru.aptechka.backend.tracking.TrackingState.*;
 
 @RestController
-@RequestMapping("/api/tracking")
-class TrackingController {
-	record Acceptance(String token) {}
+public class TrackingController implements TrackingApi {
+	public record Acceptance(String token) {}
 
 	private final TrackingAccess access;
 	private final TrackingService tracking;
@@ -27,85 +25,108 @@ class TrackingController {
 		this.tracking = tracking;
 	}
 
-	@GetMapping("/patients")
-	List<Profile> patients(@AuthenticationPrincipal CurrentUser user) {
+	@Override
+	public List<DayView> getTrackingReport(UUID patient, Integer days, CurrentUser user) {
+		return tracking.report(user, patient, days);
+	}
+
+	@Override
+	public List<StockLot> listTrackingStock(UUID patient, CurrentUser user) {
+		return tracking.stock(user, patient);
+	}
+
+	@Override
+	public Result addTrackingStock(UUID patient, StockInput input, CurrentUser user) {
+		return tracking.addStock(user, patient, input);
+	}
+
+	@Override
+	public List<CareMessage> listTrackingMessages(UUID patient, CurrentUser user) {
+		return tracking.messages(user, patient);
+	}
+
+	@Override
+	public Result sendTrackingMessage(UUID patient, MessageInput input, CurrentUser user) {
+		return tracking.sendMessage(user, patient, input);
+	}
+
+	@Override
+	public List<Profile> listTrackingPatients(CurrentUser user) {
 		return access.profiles(user);
 	}
 
-	@PostMapping("/patients")
-	Profile createPatient(@AuthenticationPrincipal CurrentUser user, @RequestBody ProfileInput input) {
+	@Override
+	public Profile createTrackingPatient(ProfileInput input, CurrentUser user) {
 		return access.create(user, input);
 	}
 
-	@PutMapping("/patients/{patient}")
-	Profile updatePatient(@AuthenticationPrincipal CurrentUser user, @PathVariable UUID patient, @RequestBody ProfileInput input) {
+	@Override
+	public Profile updateTrackingPatient(UUID patient, ProfileInput input, CurrentUser user) {
 		return access.update(user, patient, input);
 	}
 
-	@GetMapping("/patients/{patient}/invitations")
-	List<Invitation> invitations(@AuthenticationPrincipal CurrentUser user, @PathVariable UUID patient) {
+	@Override
+	public List<Invitation> listInvitations(UUID patient, CurrentUser user) {
 		return access.invitations(user, patient);
 	}
 
-	@PostMapping("/patients/{patient}/invitations")
-	InviteResult invite(@AuthenticationPrincipal CurrentUser user, @PathVariable UUID patient, @RequestBody InviteInput input) {
+	@Override
+	public InviteResult createInvitation(UUID patient, InviteInput input, CurrentUser user) {
 		return access.invite(user, patient, input);
 	}
 
-	@DeleteMapping("/patients/{patient}/invitations/{invitation}")
-	void revokeInvitation(@AuthenticationPrincipal CurrentUser user, @PathVariable UUID patient, @PathVariable UUID invitation) {
+	@Override
+	public void revokeInvitation(UUID patient, UUID invitation, CurrentUser user) {
 		access.revokeInvitation(user, patient, invitation);
 	}
 
-	@PostMapping("/invitations/accept")
-	Profile accept(@AuthenticationPrincipal CurrentUser user, @RequestBody Acceptance input) {
+	@Override
+	public Profile acceptInvitation(Acceptance input, CurrentUser user) {
 		return access.accept(user, input.token());
 	}
 
-	@DeleteMapping("/patients/{patient}/caregiver")
-	void revokeCaregiver(@AuthenticationPrincipal CurrentUser user, @PathVariable UUID patient) {
+	@Override
+	public void revokeCaregiver(UUID patient, CurrentUser user) {
 		access.revokeCaregiver(user, patient);
 	}
 
-	@GetMapping("/patients/{patient}/day")
-	DayView day(@AuthenticationPrincipal CurrentUser user, @PathVariable UUID patient,
-			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
+	@Override
+	public DayView getTrackingDay(UUID patient, LocalDate date, CurrentUser user) {
 		return tracking.day(user, patient, date);
 	}
 
-	@GetMapping("/patients/{patient}/plans")
-	List<Version> plans(@AuthenticationPrincipal CurrentUser user, @PathVariable UUID patient) {
+	@Override
+	public List<Version> listTrackingPlans(UUID patient, CurrentUser user) {
 		return tracking.plans(user, patient);
 	}
 
-	@GetMapping("/patients/{patient}/claims")
-	List<OccurrenceView> claims(@AuthenticationPrincipal CurrentUser user, @PathVariable UUID patient) {
+	@Override
+	public List<OccurrenceView> listTrackingClaims(UUID patient, CurrentUser user) {
 		return tracking.claims(user, patient);
 	}
 
-	@GetMapping("/patients/{patient}/plans/{plan}/preview")
-	Preview preview(@AuthenticationPrincipal CurrentUser user, @PathVariable UUID patient, @PathVariable UUID plan,
-			@RequestParam Instant effective) {
+	@Override
+	public Preview previewPlanChange(UUID patient, UUID plan, Instant effective, CurrentUser user) {
 		return tracking.preview(user, patient, plan, effective);
 	}
 
-	@PostMapping("/patients/{patient}/plans")
-	Result plan(@AuthenticationPrincipal CurrentUser user, @PathVariable UUID patient, @RequestBody PlanInput input) {
+	@Override
+	public Result changePlan(UUID patient, PlanInput input, CurrentUser user) {
 		return tracking.plan(user, patient, input);
 	}
 
-	@PostMapping("/patients/{patient}/occurrences")
-	Result occurrence(@AuthenticationPrincipal CurrentUser user, @PathVariable UUID patient, @RequestBody OccurrenceInput input) {
+	@Override
+	public Result changeOccurrence(UUID patient, OccurrenceInput input, CurrentUser user) {
 		return tracking.occurrence(user, patient, input);
 	}
 
-	@GetMapping("/patients/{patient}/inbox")
-	List<Notice> inbox(@AuthenticationPrincipal CurrentUser user, @PathVariable UUID patient) {
+	@Override
+	public List<Notice> listInbox(UUID patient, CurrentUser user) {
 		return tracking.inbox(user, patient);
 	}
 
-	@PutMapping("/patients/{patient}/inbox/{notification}")
-	Result read(@AuthenticationPrincipal CurrentUser user, @PathVariable UUID patient, @PathVariable long notification, @RequestBody ReadInput input) {
+	@Override
+	public Result updateInboxNotification(UUID patient, Long notification, ReadInput input, CurrentUser user) {
 		return tracking.read(user, patient, notification, input);
 	}
 }

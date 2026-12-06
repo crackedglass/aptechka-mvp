@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { seed, events, expireDoses, markDose, signals } from "../src/model";
+import { seed, events, expireDoses, markDose, signals } from "../src/pages/care-demo/model/family-care";
 function fixture() {
   const s = seed();
   s.clock = 780;

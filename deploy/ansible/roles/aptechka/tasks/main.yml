@@ -12,11 +12,15 @@
         port: "{{ item.port }}"
         proto: "{{ item.proto }}"
       loop:
-        - { port: "22", proto: tcp }
-        - { port: "80", proto: tcp }
-        - { port: "443", proto: tcp }
+        - port: "22"
+          proto: tcp
+        - port: "80"
+          proto: tcp
+        - port: "443"
+          proto: tcp
         # HTTP/3, which Caddy serves by default.
-        - { port: "443", proto: udp }
+        - port: "443"
+          proto: udp
 
     - name: Enable ufw with deny by default
       community.general.ufw:

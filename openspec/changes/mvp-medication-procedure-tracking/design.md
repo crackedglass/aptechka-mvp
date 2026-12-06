@@ -1,6 +1,6 @@
 ## Context
 
-The authoritative input is `docs/mvp-tracking-grilling-recap.md`. The repository contains a frontend prototype and an existing backend, but neither overrides the interview decisions. The implementation contracts below settle the choices deferred in the recap. There are no existing main OpenSpec capabilities to modify.
+The authoritative input is `https://github.com/crackedglass/aptechka-docs/blob/main/src/content/docs/planning/tracking-decisions.md`. The repository contains a frontend prototype and an existing backend, but neither overrides the interview decisions. The implementation contracts below settle the choices deferred in the recap. There are no existing main OpenSpec capabilities to modify.
 
 ## Goals / Non-Goals
 

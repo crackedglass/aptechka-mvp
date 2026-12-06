@@ -21,16 +21,16 @@ import ru.aptechka.backend.tracking.TrackingStore.Patient;
 
 @Service
 @Transactional
-class TrackingAccess {
-	record Profile(UUID id, String name, String zone, Role role, UUID caregiver, UUID patientLogin) {}
-	record ProfileInput(String name, String zone) {}
-	record InviteInput(Role role, String email) {}
-	record Invitation(UUID id, UUID patient, Role role, String email, Instant expires, String state) {
+public class TrackingAccess {
+	public record Profile(UUID id, String name, String zone, Role role, UUID caregiver, UUID patientLogin) {}
+	public record ProfileInput(String name, String zone) {}
+	public record InviteInput(Role role, String email) {}
+	public record Invitation(UUID id, UUID patient, Role role, String email, Instant expires, String state) {
 		Invitation withState(String next) {
 			return new Invitation(id, patient, role, email, expires, next);
 		}
 	}
-	record InviteResult(Invitation invitation, String token) {}
+	public record InviteResult(Invitation invitation, String token) {}
 
 	private final JdbcTemplate jdbc;
 	private final TrackingStore store;

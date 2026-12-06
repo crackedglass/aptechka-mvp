@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { parse } from "../src/parser";
+import { parse } from "../src/pages/care-demo/model/parser";
 test("Two drugs preserve independent durations and explicit times", () => {
   const r = parse(
     "1. Учебный Альфа 10 мг, таблетки.\nПо 1 таблетке в 09:00 и 19:00, после еды, 7 дней.\n2. Учебный Бета 5 мг, капсулы.\nПо 1 капсуле в 14:00, 5 дней.",

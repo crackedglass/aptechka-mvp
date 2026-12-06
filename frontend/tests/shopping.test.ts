@@ -6,7 +6,7 @@ import {
   shopping,
   medKey,
   replenishShoppingStock,
-} from "../src/model";
+} from "../src/pages/care-demo/model/family-care";
 
 function setup() {
   const s = seed();

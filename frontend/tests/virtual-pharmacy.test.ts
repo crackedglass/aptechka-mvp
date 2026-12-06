@@ -6,8 +6,8 @@ import {
   quantityToAdd,
   type CatalogRow,
   type CatalogProduct,
-} from "../src/catalog";
-import { addCatalogStock, inventoryItems } from "../src/inventory";
+} from "../src/entities/medication-catalog";
+import { addCatalogStock, inventoryItems } from "../src/pages/care-demo/model/inventory";
 import {
   seed,
   addDays,
@@ -17,7 +17,7 @@ import {
   resetDemoDose,
   shopping,
   undoDose,
-} from "../src/model";
+} from "../src/pages/care-demo/model/family-care";
 const row: CatalogRow = [
   "04601234567893",
   "Лекарство Ёж",
@@ -202,7 +202,7 @@ test("Inventory mutation is unavailable to patient and caregiver and rejects exp
 });
 
 test("Catalog retries after network failures and shares successful downloads", async () => {
-  const { createCatalogLoader } = await import("../src/catalog");
+  const { createCatalogLoader } = await import("../src/entities/medication-catalog");
   let requests = 0;
   const load = createCatalogLoader((async () => {
     requests++;
@@ -219,7 +219,7 @@ test("Catalog retries after network failures and shares successful downloads", a
   assert.deepEqual(a, [row]);
 });
 test("Malformed catalog snapshots produce a recoverable error", async () => {
-  const { createCatalogLoader } = await import("../src/catalog");
+  const { createCatalogLoader } = await import("../src/entities/medication-catalog");
   const load = createCatalogLoader(
     (async () =>
       new Response(JSON.stringify([{}]), { status: 200 })) as typeof fetch,

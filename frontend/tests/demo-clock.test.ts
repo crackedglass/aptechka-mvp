@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { demoMoments, demoScenarios, suggestedMoment } from "../src/demo-clock";
-import { events, seed } from "../src/model";
+import { demoMoments, demoScenarios, suggestedMoment } from "../src/pages/care-demo/model/demo-clock";
+import { events, seed } from "../src/pages/care-demo/model/family-care";
 test("Moments group simultaneous medications and preserve whether confirmation is pending", () => {
   const s = seed();
   s.courses[0].meds[2].times = ["08:00"];

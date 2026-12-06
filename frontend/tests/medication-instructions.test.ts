@@ -6,15 +6,15 @@ import { createElement } from "react";
 import {
   MEDICATION_INSTRUCTIONS,
   findMedicationInstruction,
-} from "../src/medication-instructions";
-import { MedicationInstruction } from "../src/MedicationInstruction";
+} from "../src/pages/care-demo/model/medication-instructions";
+import { MedicationInstruction } from "../src/pages/care-demo/ui/MedicationInstruction";
 import {
   DEMO_MEDICATIONS,
   upgradeDemoMedications,
-} from "../src/demo-medications";
-import { productFromRow, type CatalogRow } from "../src/catalog";
-import { seed } from "../src/model";
-import { lookupRegistration, type GrlsSnapshot } from "../src/grls";
+} from "../src/pages/care-demo/model/demo-medications";
+import { productFromRow, type CatalogRow } from "../src/entities/medication-catalog";
+import { seed } from "../src/pages/care-demo/model/family-care";
+import { lookupRegistration, type GrlsSnapshot } from "../src/pages/care-demo/model/grls";
 
 const rows = JSON.parse(
   readFileSync(

@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { RegularEventEditor } from "../src/RegularEventEditor";
-import { RegularPlan } from "../src/RegularPlan";
+import { RegularEventEditor } from "../src/pages/care-demo/ui/RegularEventEditor";
+import { RegularPlan } from "../src/pages/care-demo/ui/RegularPlan";
 import {
   events,
   markDose,
@@ -11,21 +11,21 @@ import {
   seed,
   shopping,
   undoDose,
-} from "../src/model";
-import { doctorRows } from "../src/doctor-report";
+} from "../src/pages/care-demo/model/family-care";
+import { doctorRows } from "../src/pages/care-demo/model/doctor-report";
 import {
   addPlanEvent,
   completePlanEvent,
   planEventsForDate,
-} from "../src/plan-events";
+} from "../src/pages/care-demo/model/plan-events";
 import {
   deleteRegularEvent,
   regularEventDetails,
   regularEventHash,
   regularEventTarget,
   saveRegularEvent,
-} from "../src/regular-event-editor";
-import type { RegularEventTarget, ScheduleSettings } from "../src/types";
+} from "../src/pages/care-demo/model/regular-event-editor";
+import type { RegularEventTarget, ScheduleSettings } from "../src/pages/care-demo/model/care-records";
 
 function fixture() {
   const state = seed();

@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { calendarTimelineGroup } from "../src/calendar-timeline";
-import { addDays, events, seed } from "../src/model";
-import type { PlanEvent } from "../src/types";
+import { calendarTimelineGroup } from "../src/pages/care-demo/model/calendar-timeline";
+import { addDays, events, seed } from "../src/pages/care-demo/model/family-care";
+import type { PlanEvent } from "../src/pages/care-demo/model/care-records";
 
 test("Medication timeline puts pending, marked and expired doses in order", () => {
   const state = seed();

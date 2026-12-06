@@ -1,11 +1,12 @@
 package ru.aptechka.backend;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -24,6 +25,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
+import ru.aptechka.backend.account.AccountService;
+
 // End-to-end API scenarios on H2. The clock is fixed at 2026-10-25 12:00 Moscow time.
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -34,6 +37,8 @@ class ApiFlowTests {
 
 	@Autowired
 	private MockMvc mvc;
+	@Autowired
+	private AccountService accounts;
 
 	private String owner, caregiver, family, patientUser;
 	private String patientId;
@@ -73,7 +78,8 @@ class ApiFlowTests {
 		call(patientUser, get(url("/signals")), null).andExpect(status().isForbidden());
 		call(family, get(url("/signals")), null).andExpect(status().isOk());
 
-		call(null, get("/api/me"), null).andExpect(status().isUnauthorized());
+		call(null, get("/api/me"), null).andExpect(status().isOk())
+				.andExpect(jsonPath("$.email").value("guest@local"));
 	}
 
 	@Test
@@ -165,6 +171,10 @@ class ApiFlowTests {
 		call(caregiver, put(url("/vital-thresholds/PULSE")), "{\"min1\": 40}").andExpect(status().isForbidden());
 		call(owner, get(url("/vitals?type=BLOOD_PRESSURE")), null).andExpect(jsonPath("$[0].outOfRange").value(false));
 
+		call(owner, get(url("/vitals?days=0")), null).andExpect(status().isBadRequest())
+				.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+				.andExpect(jsonPath("$.status").value(400));
+
 		String helpId = JsonPath.read(signals, "$[0].refId");
 		call(family, post(url("/help-requests/" + helpId + "/resolve")), null)
 				.andExpect(jsonPath("$.resolvedByName").value("Максим"));
@@ -204,7 +214,7 @@ class ApiFlowTests {
 
 	private ResultActions call(String email, MockHttpServletRequestBuilder request, String json) throws Exception {
 		if (email != null) {
-			request.with(httpBasic(email, PASSWORD));
+			request.with(user(accounts.loadUserByUsername(email)));
 		}
 		if (json != null) {
 			request.contentType(MediaType.APPLICATION_JSON).content(json);

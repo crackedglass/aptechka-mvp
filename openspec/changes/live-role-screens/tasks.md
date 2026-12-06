@@ -1,0 +1,3 @@
+- [ ] Connect the role layouts and navigation.
+- [ ] Implement patient-scoped household records and report reads.
+- [ ] Verify server permissions, persistence and mobile flows.

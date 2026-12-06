@@ -1,6 +1,6 @@
 ## Why
 
-The prototype does not yet express the agreed medication and procedure tracking rules consistently. The decisions in `docs/mvp-tracking-grilling-recap.md` (22 November 2026) need an implementation contract that preserves care history, distinguishes reports from actual care, and supports safe coordination between manager, caregiver and patient.
+The prototype does not yet express the agreed medication and procedure tracking rules consistently. The decisions in `https://github.com/crackedglass/aptechka-docs/blob/main/src/content/docs/planning/tracking-decisions.md` (22 November 2026) need an implementation contract that preserves care history, distinguishes reports from actual care, and supports safe coordination between manager, caregiver and patient.
 
 ## What Changes
 

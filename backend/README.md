@@ -1,7 +1,15 @@
 # Бэкенд «Аптечки»
 
-Spring Boot 4 (Java 25), PostgreSQL, схема через Liquibase (`src/main/resources/db/changelog`).
-Аутентификация — stateless HTTP Basic по аккаунтам из таблицы `app_user`.
+Spring Boot 4 (Java 27), PostgreSQL, схема через Liquibase (`src/main/resources/db/changelog`).
+Текущая конфигурация назначает запросам общую гостевую учётную запись. Доступ к профилям определяется ролями и правами.
+
+## Контракт API
+
+[OpenAPI 3.0](src/main/resources/openapi/aptechka.yaml) описывает все маршруты приложения под `/api`. При компиляции Gradle генерирует интерфейсы Spring MVC в `build/generated/openapi`. Контроллеры реализуют эти интерфейсы и наследуют их маршруты и параметры.
+
+```bash
+./gradlew openApiValidate openApiGenerate
+```
 
 ## Миграции
 
@@ -21,6 +29,28 @@ docker compose up --build          # из корня репозитория: Pos
 
 `APP_TIMEZONE` (по умолчанию `Europe/Moscow`) задаёт часовой пояс прототипа. В API учёта время расписания определяется часовым поясом профиля подопечного.
 
+## Данные для интеграционного тестирования
+
+После запуска бэкенда и применения миграций выполните из корня репозитория с Compose, подключённым к отдельной тестовой базе:
+
+```bash
+cat backend/scripts/integration/01-users.sql backend/scripts/integration/02-treatment.sql |
+  docker compose exec -T postgres sh -c 'psql -X -v ON_ERROR_STOP=1 --single-transaction -U "$POSTGRES_USER" -d "$POSTGRES_DB" -f -'
+```
+
+Загрузка выполняется в одной транзакции. Повторный запуск не создаёт дубликатов и сохраняет исходные даты расписания. Для каждого независимого прогона используйте свежую тестовую базу.
+
+Пароль всех тестовых аккаунтов — `AptechkaTest123!`. В текущей конфигурации бэкенд назначает гостя. Для проверки доступа через API по этим логинам нужна тестовая сборка с включённым HTTP Basic.
+
+| Логин | API учёта `/api/tracking` | API прототипа `/api/patients` |
+| --- | --- | --- |
+| `manager@aptechka.test` | `MANAGER` | `OWNER` |
+| `caregiver@aptechka.test` | `CAREGIVER` | `CAREGIVER` |
+| `patient@aptechka.test` | `PATIENT` | `PATIENT` |
+| `family@aptechka.test` | Нет доступа к профилю | `FAMILY` |
+
+В API учёта профиль `1e956dca-1396-4beb-8cb5-000000000010` содержит ежедневный приём в 09:00 и 18:00 и разовую процедуру в 11:00 на следующий день после первой загрузки. Утренний приём за день до загрузки отмечен сиделкой как выполненный, вечерний приём в день загрузки отменён. Расписание использует `Europe/Moscow`. В API прототипа профиль `1e956dca-1396-4beb-8cb5-000000000011` содержит 14-дневный курс с двумя приёмами в день.
+
 ## Роли в круге заботы
 
 | Роль | Что может |
@@ -34,7 +64,7 @@ docker compose up --build          # из корня репозитория: Pos
 
 ## API учёта лекарств и процедур
 
-Маршруты ниже используют HTTP Basic. Аккаунты создаются через `POST /api/auth/register`, вход проверяется через `GET /api/me`. Для настройки и восстановления см. [руководство по развёртыванию](../docs/mvp-tracking-rollout.md).
+Аккаунты создаются через `POST /api/auth/register`. `GET /api/me` возвращает текущую учётную запись. Для настройки и восстановления см. [руководство по развёртыванию](https://github.com/crackedglass/aptechka-docs/blob/main/src/content/docs/guides/tracking-rollout.md).
 
 | Метод и путь | Назначение |
 | --- | --- |

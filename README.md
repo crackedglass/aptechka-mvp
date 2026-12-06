@@ -1,15 +1,17 @@
 # Aptechka (Аптечка)
 
-Aptechka is a Russian-language family care app for tracking scheduled medication and procedures. Treatment managers set up the patient and plans. The patient and an invited caregiver can coordinate tasks and record completed care.
+Aptechka is a Russian-language family care app for tracking scheduled medication and procedures. The workspace covers the patient profile, treatment plans, calendar, completion reports and notifications.
 
-The default frontend uses the backend tracking API and PostgreSQL. The original browser prototype is available at `/?demo`, including its inventory, import and simulated integrations. Its browser data and accounts are separate from the tracking workspace.
+The frontend opens the role picker from `design/Aptechka.fig`. Choose «Менеджер лечения» to create a profile, manage the schedule and household inventory, send care-team messages and read reports. Use «Выбрать экран» in the header to preview the patient schedule or caregiver checklist against that profile’s live data. Both previews are read-only. The current backend identifies all requests as the same guest account. Use a local Compose instance for testing.
+
+See [Using Aptechka](https://github.com/crackedglass/aptechka-docs/blob/main/src/content/docs/guides/using-aptechka.md) for step-by-step walkthroughs of the current web app.
 
 ## Technology
 
 | Component | Stack |
 | --- | --- |
-| Frontend | React 19, TypeScript, Vite 7; local PDF/OCR processing |
-| Backend | Java 25, Spring Boot 4.1, Spring Security, Spring Data JPA |
+| Frontend | React 19, TypeScript, Vite 7 |
+| Backend | Java 27, Spring Boot 4.1, Spring Security, Spring Data JPA |
 | Database | PostgreSQL 17, Liquibase migrations |
 | Containers | Docker Compose, nginx serving the frontend and proxying the API |
 | Deployment | Ansible playbooks and GitHub Actions |
@@ -34,7 +36,7 @@ Install Docker with the Docker Compose plugin and start the Docker daemon. No ho
 
    The first build downloads images and dependencies. PostgreSQL must become healthy before the backend starts; the frontend waits for the backend health check. Liquibase applies database migrations automatically.
 
-3. Open [http://localhost:8765](http://localhost:8765), register an account and create a patient profile or accept an invitation.
+3. Open [http://localhost:8765](http://localhost:8765), create a patient profile and add a treatment plan.
 
 | Service | Local address |
 | --- | --- |
@@ -43,7 +45,7 @@ Install Docker with the Docker Compose plugin and start the Docker daemon. No ho
 | Backend health check | http://localhost:8080/actuator/health |
 | PostgreSQL | `127.0.0.1:5432` |
 
-The nginx frontend also proxies `/api/` and `/actuator/health` to the backend. The API has no landing page at `/api`; see the [backend API reference](backend/README.md) for endpoints. The tracking app registers accounts through `POST /api/auth/register` and uses HTTP Basic. See the [tracking use cases and event flows](docs/tracking-use-cases.md) for sequence diagrams and event diagrams, and the [tracking rollout and recovery guide](docs/mvp-tracking-rollout.md) for deployment and data handling.
+The nginx frontend also proxies `/api/` and `/actuator/health` to the backend. The API has no landing page at `/api`; see the [backend API reference](backend/README.md) for endpoints. See the [tracking use cases and event flows](https://github.com/crackedglass/aptechka-docs/blob/main/src/content/docs/reference/tracking-use-cases.md) for sequence diagrams and event diagrams, and the [tracking rollout and recovery guide](https://github.com/crackedglass/aptechka-docs/blob/main/src/content/docs/guides/tracking-rollout.md) for deployment and data handling.
 
 Useful commands:
 
@@ -53,21 +55,21 @@ docker compose logs -f backend
 docker compose down
 ```
 
-Database data lives in a named Docker volume and survives ordinary `docker compose down`. Adding `--volumes` deletes that data; see the [Docker Compose command reference](https://docs.docker.com/reference/cli/docker/compose/down/). Browser demo data is stored separately and is removed when you clear the site's browser storage.
+Database data lives in a named Docker volume and survives ordinary `docker compose down`. Adding `--volumes` deletes that data; see the [Docker Compose command reference](https://docs.docker.com/reference/cli/docker/compose/down/).
 
 ## Local development
 
 ### Frontend only
 
-Use Node.js 24 and npm, matching the frontend CI configuration. The demo can run without the backend or database.
+Use Node.js 24 and npm, matching the frontend CI configuration. Start the backend and PostgreSQL before opening the app.
 
 ```bash
 cd frontend
 npm ci
-npm run dev
+VITE_API_URL=http://localhost:8080 npm run dev
 ```
 
-Open [http://127.0.0.1:8765/?demo](http://127.0.0.1:8765/?demo) for the browser prototype. The development server binds to the loopback interface and requires port `8765` to be free. Stop the Docker frontend first if it is using that port.
+Open [http://127.0.0.1:8765](http://127.0.0.1:8765). The development server binds to the loopback interface and requires port `8765` to be free. Stop the Docker frontend first if it is using that port.
 
 From `frontend/`:
 
@@ -81,7 +83,7 @@ The Docker frontend build uses pnpm with its committed lockfile; the commands ab
 
 ### Backend with a local JVM
 
-Install JDK 25. Use the included Gradle wrapper; a separate Gradle installation is not required.
+Install JDK 27. Use the included Gradle wrapper; a separate Gradle installation is not required.
 
 First create and edit the root `.env` as described above, then start only PostgreSQL from the repository root:
 
@@ -129,8 +131,10 @@ backend/          Spring Boot API, database migrations, and backend tests
 compose.yaml      Full local stack: PostgreSQL, backend, and frontend
 deploy/ansible/   Server provisioning and deployment configuration
 openspec/         Specifications and change planning artifacts
-docs/             Product planning notes
+docs/            Maintained in the separate aptechka-docs repository
 .github/workflows/ CI and deployment workflows
 ```
 
-See the [frontend guide](frontend/README.md) for demo workflows and the [backend guide](backend/README.md) for API endpoints and migration conventions.
+See the [Aptechka documentation](https://github.com/crackedglass/aptechka-docs).
+
+See the [frontend guide](frontend/README.md) for frontend usage and the [backend guide](backend/README.md) for API endpoints and migration conventions.

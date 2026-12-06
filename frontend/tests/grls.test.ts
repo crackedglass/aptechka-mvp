@@ -7,13 +7,13 @@ import {
   registrationKey,
   type GrlsSnapshot,
   type GrlsRegistration,
-} from "../src/grls";
+} from "../src/pages/care-demo/model/grls";
 import {
   createCatalogService,
   type CatalogResponse,
-} from "../src/catalog-service";
-import type { CatalogRow } from "../src/catalog";
-import { DEMO_MEDICATIONS } from "../src/demo-medications";
+} from "../src/pages/care-demo/model/catalog-service";
+import type { CatalogRow } from "../src/entities/medication-catalog";
+import { DEMO_MEDICATIONS } from "../src/pages/care-demo/model/demo-medications";
 const record: GrlsRegistration = {
   registration: "ЛП-№(010175)-(РГ-RU)",
   name: "Амлодипин",

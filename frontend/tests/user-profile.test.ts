@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { UserProfile } from "../src/UserProfile";
-import { Field } from "../src/components";
-import { seed, upgradeDemoProfiles, removeHelper } from "../src/model";
-import type { AccountId } from "../src/types";
+import { UserProfile } from "../src/pages/care-demo/ui/UserProfile";
+import { Field } from "../src/shared/ui";
+import { seed, upgradeDemoProfiles, removeHelper } from "../src/pages/care-demo/model/family-care";
+import type { AccountId } from "../src/pages/care-demo/model/care-records";
 
 function renderProfile(account: AccountId, state = seed()) {
   const noop = () => {};

@@ -5,7 +5,6 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
-import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Max;
@@ -14,26 +13,16 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
-import org.springframework.http.HttpStatus;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import ru.aptechka.backend.account.CurrentUser;
+import ru.aptechka.backend.api.StockApi;
 import ru.aptechka.backend.stock.StockService.ScanResult;
 import ru.aptechka.backend.stock.StockService.StockValues;
 import ru.aptechka.backend.stock.StockService.StockView;
 
 @RestController
-@RequestMapping("/api/patients/{patientId}/stock")
-public class StockController {
+public class StockController implements StockApi {
 
 	private final StockService stock;
 
@@ -60,32 +49,29 @@ public class StockController {
 	public record ScanRequest(@NotBlank @Size(max = 300) String code) {
 	}
 
-	@GetMapping
-	List<StockView> list(@AuthenticationPrincipal CurrentUser me, @PathVariable UUID patientId) {
+	@Override
+	public List<StockView> listStock(UUID patientId, CurrentUser me) {
 		return stock.list(patientId, me.id());
 	}
 
-	@PostMapping
-	@ResponseStatus(HttpStatus.CREATED)
-	StockView add(@AuthenticationPrincipal CurrentUser me, @PathVariable UUID patientId, @Valid @RequestBody StockRequest r) {
+	@Override
+	public StockView addStockItem(UUID patientId, StockRequest r, CurrentUser me) {
 		return stock.add(patientId, me.id(), r.values());
 	}
 
-	@PutMapping("/{itemId}")
-	StockView update(@AuthenticationPrincipal CurrentUser me, @PathVariable UUID patientId, @PathVariable UUID itemId,
-			@Valid @RequestBody StockRequest r) {
+	@Override
+	public StockView updateStockItem(UUID patientId, UUID itemId, StockRequest r, CurrentUser me) {
 		return stock.update(patientId, me.id(), itemId, r.values());
 	}
 
-	@DeleteMapping("/{itemId}")
-	@ResponseStatus(HttpStatus.NO_CONTENT)
-	void delete(@AuthenticationPrincipal CurrentUser me, @PathVariable UUID patientId, @PathVariable UUID itemId) {
+	@Override
+	public void deleteStockItem(UUID patientId, UUID itemId, CurrentUser me) {
 		stock.delete(patientId, me.id(), itemId);
 	}
 
 	// Barcode or DataMatrix from the camera → what the package is and what is already known about it.
-	@PostMapping("/scan")
-	ScanResult scan(@AuthenticationPrincipal CurrentUser me, @PathVariable UUID patientId, @Valid @RequestBody ScanRequest r) {
+	@Override
+	public ScanResult scanStockCode(UUID patientId, ScanRequest r, CurrentUser me) {
 		return stock.scan(patientId, me.id(), r.code());
 	}
 

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { RegularPlan } from "../src/RegularPlan";
+import { RegularPlan } from "../src/pages/care-demo/ui/RegularPlan";
 import {
   addDays,
   events,
@@ -11,9 +11,9 @@ import {
   medicationEnd,
   seed,
   shopping,
-} from "../src/model";
-import { doctorRows } from "../src/doctor-report";
-import { inventoryItems } from "../src/inventory";
+} from "../src/pages/care-demo/model/family-care";
+import { doctorRows } from "../src/pages/care-demo/model/doctor-report";
+import { inventoryItems } from "../src/pages/care-demo/model/inventory";
 import {
   addPlanEvent,
   completePlanEvent,
@@ -21,7 +21,7 @@ import {
   endRegularMedication,
   planEventsForDate,
   procedureEnd,
-} from "../src/plan-events";
+} from "../src/pages/care-demo/model/plan-events";
 
 function fixture() {
   const state = seed();
